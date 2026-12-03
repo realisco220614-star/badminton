@@ -59,3 +59,10 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 @media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tJ{width:68px;height:68px;right:108px}}
 .sch img.emb{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:4px;object-fit:contain}
 .mblive{min-width:70px;text-align:left;font-size:18px;color:#2a2350}
+
+/* 제목 로고 그림 · 학교 마크 */
+#logo img{display:block;width:min(100%,460px);height:auto;margin:-4px auto 0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.18))}
+.sch .em{width:30px;height:33px;object-fit:contain;vertical-align:middle;margin-right:4px}
+.hudem{height:1.25em;vertical-align:-.3em;margin-right:3px}
+@media (max-width:620px){#logo img{width:min(100%,330px)}}
+@media (max-height:520px){#logo img{width:240px}}

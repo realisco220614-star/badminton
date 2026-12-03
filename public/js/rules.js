@@ -58,7 +58,7 @@ function point(win,why){if(state!=='rally')return;score[win]++;state='point';stT
   serveTeam=win;}
 function startMatch(){makePlayers();score=[0,0];serveTeam=0;lastServer=null;$('s0').textContent='0';$('s1').textContent='0';
   $('goal').textContent=cfg.target+'점'+(cfg.deuce?' · 듀스':'');
-  for(const t of[0,1]){$('n'+t).textContent=TM[t].s.e+TM[t].s.n;$('s'+t).style.background=TM[t].c;}
+  for(const t of[0,1]){$('n'+t).innerHTML='<img class="hudem" alt="">';$('n'+t).firstChild.src=emblemSrc(SCH.indexOf(TM[t].s));$('n'+t).append(TM[t].s.n);$('s'+t).style.background=TM[t].c;}
   ['menu','endOv','pauseOv'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.remove('hide');$('pauseBtn').classList.remove('hide');
   paused=false;fx.length=0;parts.length=0;audio();newServe();touchUI();resize();}
 function endMatch(){state='end';const w=score[0]>score[1]?0:1,hs=P.filter(p=>p.human&&p.team===w);

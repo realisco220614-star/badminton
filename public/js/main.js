@@ -39,7 +39,7 @@ function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math
   if(state==='rally'&&sh.live){sh.noHit-=dt;const ev=shTick(dt);
     if(ev==='cross'&&sh.shot==='hairpin')fx.push({k:'spark',x:0,z:sh.z,y:NET+.25,t:.6,T:.6}); // 헤어핀: 네트 위 반짝임
     if(ev==='cord'){say('네트 맞고 넘어가요!',1);sfx(300,.1,'sine',.2);afterHit(sh.hitter,'cord');}
-    if(ev==='land'){burst(sh.x,sh.z,0,'#f4e3c0',8);judge();}}
+    if(ev==='land'){burst(sh.x,sh.z,0,'#f4e3c0',8);fx.push({k:'img',n:'fx_dust',x:sh.x,z:sh.z,y:0,t:.7,T:.7,s:.6,grow:.6,bot:1});judge();}}
   else if(state==='point'){stT-=dt;if(stT<=0){if(won(0)||won(1))endMatch();else newServe();}}}
 // ---------- 반복 (계산은 늘 DT 걸음: 시험 비행과 실제 비행이 똑같다) ----------
 let last=performance.now(),acc=0;

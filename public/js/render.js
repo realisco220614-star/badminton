@@ -11,18 +11,39 @@ const WALL=CT+2.1; // 체육관 벽(관중석 아래)이 있는 자리
 // 화면 맞추기: 코트 전체 + 위쪽 관중석 + 양옆 깃발이 잘리지 않게. 아래는 터치 버튼·시험 패널 자리를 비운다
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
   const top=state==='menu'?18:58,bot=touchOn?(W<H?150:20):18;
-  const head=2.9,foot=1.2,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위)
+  const head=3.4,foot=1.2,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위)
   S=Math.min(W/9.9,(H-top-bot)/h);CX=W/2;CY=top+(CT*KZ+head)*S+Math.max(0,(H-top-bot-h*S)/2);joyHome();}
 addEventListener('resize',resize);
 // 지금 경기하는 두 학교 (메뉴에서는 고른 학교)
 const teamsNow=()=>TM.length?TM:[0,1].map(t=>{const s=SCH[cfg.sch[t]],away=t===1&&cfg.sch[0]===cfg.sch[1];return {s,c:away?s.d:s.c,d:away?s.c:s.d};});
 
 // ---------- 체육관 ----------
+// 이어 붙이는 무늬(나무 마루·코트 매트): 크기 sc 로 줄여 화면 가운데(ox)에 맞춘다
+const pats={};function pat(n,sc,ox){const p=pats[n]||(pats[n]=cx.createPattern(IMG[n],'repeat'));if(p.setTransform)p.setTransform(new DOMMatrix([sc,0,0,sc,ox,0]));return p;}
+// 관중석·벽 그림: 벽 아래가 wy 에 오게. 화면이 넓으면 좌우로 뒤집어 이어 붙인다
+// 그림 속 현수막 2장·깃발 2장 자리에는 지금 학교의 색·마크·응원 글을 덧그린다 (그림 좌표: 1600×474)
+const GYM_BAN=[[80,272,652,120],[868,272,652,120]],GYM_FLAG=[[68,16,112,156],[1420,16,112,156]];
+function gymImg(T,wy){const im=IMG.gym,h=Math.max(wy+S*.08,Math.min(wy*1.35,W/3)),sc=h/im.height,w=im.width*sc,y0=wy+S*.08-h;
+  for(let i=-Math.ceil((W/2/w)+.5);i<=Math.ceil(W/2/w+.5);i++){const x0=W/2-w/2+i*w,flip=i%2!==0;if(x0>W||x0+w<0)continue;
+    cx.save();if(flip){cx.translate(x0+w,0);cx.scale(-1,1);}else cx.translate(x0,0);cx.drawImage(im,0,y0,w,h);cx.restore();
+    const X=(sx,sw)=>flip?x0+w-(sx+sw)*sc:x0+sx*sc;
+    GYM_BAN.forEach(([bx,by,bw,bh],j)=>{const t=flip?1-j:j,x=X(bx,bw),y=y0+by*sc,ww=bw*sc,hh=bh*sc,em=IMG['emblem'+SCH.indexOf(T[t].s)];
+      cx.fillStyle=T[t].c;cx.strokeStyle='#1a1a2a';cx.lineWidth=Math.max(1,hh*.04);cx.fillRect(x,y,ww,hh);cx.strokeRect(x,y,ww,hh);
+      cx.fillStyle='#fff';cx.fillRect(x+hh*.14,y+hh*.14,ww-hh*.28,hh*.72);
+      const fs=Math.round(hh*.45);cx.font=fs+'px Jua';cx.textAlign='center';cx.textBaseline='middle';const tx=T[t].s.n+' 화이팅!',tw=cx.measureText(tx).width,eh=hh*.66;
+      let cxp=x+ww/2;if(imgOk('emblem0')&&tw+eh<ww*.9){cx.drawImage(em,cxp-(tw+eh*1.05)/2,y+hh*.17,eh*.92,eh);cxp+=eh*.5;}
+      cx.fillStyle=T[t].d;cx.fillText(tx,cxp,y+hh*.52);});
+    GYM_FLAG.forEach(([fx,fy,fw,fh],j)=>{const t=flip?1-j:j,x=X(fx,fw),y=y0+fy*sc,ww=fw*sc,hh=fh*sc,em='emblem'+SCH.indexOf(T[t].s);
+      cx.fillStyle=T[t].d;cx.strokeStyle='#1a1a2a';cx.lineWidth=Math.max(1,ww*.04);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+ww,y);cx.lineTo(x+ww,y+hh*.8);cx.lineTo(x+ww/2,y+hh);cx.lineTo(x,y+hh*.8);cx.closePath();cx.fill();cx.stroke();
+      if(imgOk(em)){const ew=ww*.86;cx.drawImage(IMG[em],x+ww*.07,y+hh*.08,ew,ew*1.09);}});}
+  cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(0,wy+S*.08,W,S*.1);}
 function scene(){const T=teamsNow(),wy=SY(WALL);
-  cx.fillStyle='#c98f52';cx.fillRect(0,0,W,H); // 나무 마루
+  if(imgOk('wood')){cx.fillStyle=pat('wood',S*4/512,CX);cx.fillRect(0,0,W,H);} // 나무 마루 (그림)
+  else{cx.fillStyle='#c98f52';cx.fillRect(0,0,W,H); // 나무 마루
   cx.strokeStyle='rgba(90,50,20,.18)';cx.lineWidth=1;for(let z=-9;z<=9;z+=.45){cx.beginPath();cx.moveTo(...gp(WALL,z));cx.lineTo(...gp(-CT-6,z));cx.stroke();} // 마루 판자 줄
-  for(let x=-CT-6;x<WALL;x+=1.7){cx.beginPath();for(let z=-9+((x*7)%1.2);z<=9;z+=2.4){cx.moveTo(...gp(x,z));cx.lineTo(...gp(x,z+.05));}cx.stroke();}
+  for(let x=-CT-6;x<WALL;x+=1.7){cx.beginPath();for(let z=-9+((x*7)%1.2);z<=9;z+=2.4){cx.moveTo(...gp(x,z));cx.lineTo(...gp(x,z+.05));}cx.stroke();}}
   // 벽과 관중석
+  if(imgOk('gym'))gymImg(T,wy);else{
   let g=cx.createLinearGradient(0,0,0,wy);g.addColorStop(0,'#1d2348');g.addColorStop(1,'#33407a');cx.fillStyle=g;cx.fillRect(0,0,W,wy);
   const rowH=S*.42;for(let r=0;r*rowH<wy-S*.9;r++){const y=wy-S*.75-r*rowH;cx.fillStyle=r%2?'#3d4b8a':'#46559a';cx.fillRect(0,y-rowH*.15,W,rowH*.5); // 계단 줄
     for(let i=0;i*S*.36<W+S;i++){const k=(i*37+r*91)%17;if(k<5)continue;const x=i*S*.36+(r%2)*S*.18,c=T[(i+r)%2].c;
@@ -31,13 +52,14 @@ function scene(){const T=teamsNow(),wy=SY(WALL);
   // 학교 현수막 (벽에 두 장)
   for(const t of[0,1]){const bw=Math.min(W*.34,S*3.4),bh=S*.62,bx=W/2+(t?1:-1)*(bw/2+S*.4)-bw/2,by=wy-S*.3-bh-S*.12;
     cx.fillStyle=T[t].c;cx.fillRect(bx,by,bw,bh);cx.fillStyle=T[t].d;cx.fillRect(bx,by+bh*.8,bw,bh*.2);
-    cx.font=Math.round(bh*.5)+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(T[t].s.e+' '+T[t].s.n+' 화이팅!',bx+bw/2,by+bh*.42);}
+    cx.font=Math.round(bh*.5)+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(T[t].s.e+' '+T[t].s.n+' 화이팅!',bx+bw/2,by+bh*.42);}}
   // 학교 깃발 (양쪽 옆줄 밖, 자기 팀 쪽)
-  for(const t of[0,1])for(let k=0;k<2;k++){const x=(t?1:-1)*(1.8+k*3.2);for(const s of[-1,1]){const z=s*(CW_D+.8),a=gp(x,z),h=1.05*S*kz(x),w=S*.8*kz(x);
+  for(const t of[0,1])for(let k=0;k<2;k++){const x=(t?1:-1)*(1.8+k*3.2);for(const s of[-1,1]){const z=s*(CW_D+.8),a=gp(x,z),h=1.05*S*kz(x),w=S*.8*kz(x),em='emblem'+SCH.indexOf(T[t].s);
+    if(imgOk(em)){const ew=w*1.25,eh=ew*1.09;cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(a[0],a[1],ew*.45,ew*.14,0,0,7);cx.fill();cx.drawImage(IMG[em],a[0]-ew/2,a[1]-eh,ew,eh);continue;} // 학교 마크 세움판
     cx.fillStyle='rgba(0,0,0,.15)';cx.fillRect(a[0]-w/2+3,a[1]-h+3,w,h);cx.fillStyle=T[t].c;cx.fillRect(a[0]-w/2,a[1]-h,w,h);cx.fillStyle=T[t].d;cx.fillRect(a[0]-w/2,a[1]-h*.22,w,h*.22);
     cx.font=Math.round(S*.4*kz(x))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(T[t].s.e,a[0],a[1]-h*.6);}}
   // 코트: 초록 바닥 + 학교 색 살짝
-  const m=.35;quad(gp(-CT-m,-CW_D-m),gp(-CT-m,CW_D+m),gp(CT+m,CW_D+m),gp(CT+m,-CW_D-m),'#2f8f5b');
+  const m=.35;quad(gp(-CT-m,-CW_D-m),gp(-CT-m,CW_D+m),gp(CT+m,CW_D+m),gp(CT+m,-CW_D-m),imgOk('mat')?pat('mat',S*1.8/512,CX):'#2f8f5b');
   quad(gp(-CT,-CW_D),gp(-CT,CW_D),gp(0,CW_D),gp(0,-CW_D),T[0].c+'22');quad(gp(0,-CW_D),gp(0,CW_D),gp(CT,CW_D),gp(CT,-CW_D),T[1].c+'22');
   courtLines();
   for(const t of[0,1]){const x=(t?1:-1)*(CT+.75);cx.font=Math.round(S*.55*kz(x))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=T[t].d+'aa';cx.fillText(T[t].s.n,SX(x,0),SY(x));}}
@@ -45,8 +67,10 @@ function scene(){const T=teamsNow(),wy=SY(WALL);
 function courtLines(){cx.strokeStyle='#fff';cx.lineCap='butt';const lw=Math.max(1.6,S*.05),L=(x0,z0,x1,z1)=>{cx.lineWidth=lw*kz((x0+x1)/2);cx.beginPath();cx.moveTo(...gp(x0,z0));cx.lineTo(...gp(x1,z1));cx.stroke();};
   for(const s of[-1,1]){L(-CT,s*CW_D,CT,s*CW_D);L(-CT,s*CW_S,CT,s*CW_S);L(s*CT,-CW_D,s*CT,CW_D);L(s*SSL,-CW_D,s*SSL,CW_D);L(s*(CT-DLS),-CW_D,s*(CT-DLS),CW_D);L(s*SSL,0,s*CT,0);}}
 // 네트: 복식 옆선 위 기둥, 그물(윗줄에서 0.76m), 흰 윗줄
+// 네트 그림(1000×334): 기둥 가운데 x 43·957, 흰 띠 위 y 70, 기둥 바닥 y 295
 function netDraw(){const z0=-CW_D,z1=CW_D;
   cx.fillStyle='rgba(0,0,0,.16)';const g0=gp(-.25,z0),g1=gp(-.25,z1);cx.fillRect(g0[0],g0[1]-S*.06,g1[0]-g0[0],S*.18); // 네트 그림자
+  if(imgOk('net')){const a=gp(0,z0,0),b=gp(0,z1,0),t=gp(0,z0,NET),sx=(b[0]-a[0])/914,sy=(a[1]-t[1])/225;cx.drawImage(IMG.net,a[0]-43*sx,a[1]-295*sy,1000*sx,334*sy);return;}
   const t0=gp(0,z0,NET),t1=gp(0,z1,NET),b0=gp(0,z0,NET-NET_D),b1=gp(0,z1,NET-NET_D);
   quad(b0,b1,t1,t0,'rgba(20,20,30,.3)');cx.strokeStyle='rgba(10,10,20,.5)';cx.lineWidth=1;
   for(let z=z0;z<=z1+.01;z+=.22){cx.beginPath();cx.moveTo(...gp(0,z,NET-NET_D));cx.lineTo(...gp(0,z,NET));cx.stroke();}
@@ -69,6 +93,7 @@ function drawTrail(){const tr=sh.trail;if(tr.length<2)return;const red=sh.shot==
 function drawShuttle(){const k=kz(sh.x),bx=SX(sh.x,sh.z),by=SY(sh.x,sh.y),r=Math.max(3,S*.09*k*(1+sh.y*.025));
   let ang=Math.PI/2;const sp=Math.hypot(sh.vx,sh.vy,sh.vz);
   if(!sh.held&&sp>.2){const q=.03,ex=SX(sh.x+sh.vx*q,sh.z+sh.vz*q)-bx,ey=SY(sh.x+sh.vx*q,sh.y+sh.vy*q)-by;if(Math.hypot(ex,ey)>.01)ang=Math.atan2(ey,ex);}
+  if(imgOk('shuttle')){const sc=r*4.6/200;cx.save();cx.translate(bx,by);cx.rotate(ang-2.11);cx.drawImage(IMG.shuttle,-75*sc,-100*sc,183*sc,200*sc);cx.restore();return;} // 그림: 코르크가 (38,163), 깃털 끝이 (113,37) 쪽
   cx.save();cx.translate(bx,by);cx.rotate(ang); // +x 쪽 = 날아가는 쪽
   cx.fillStyle='#fdfdfb';cx.strokeStyle='rgba(60,60,80,.65)';cx.lineWidth=1;
   cx.beginPath();cx.moveTo(-r*.2,-r*.75);cx.lineTo(-r*3.1,-r*1.7);cx.quadraticCurveTo(-r*3.4,0,-r*3.1,r*1.7);cx.lineTo(-r*.2,r*.75);cx.closePath();cx.fill();cx.stroke();
@@ -85,6 +110,8 @@ function drawFx(f){const bx=SX(f.x,f.z),by=SY(f.x,f.y||0),a=clamp(f.t/f.T,0,1);c
   else if(f.k==='swing'){cx.strokeStyle=f.c;cx.lineWidth=S*.12*a+1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by,S*.55,f.a0,f.a0+2.2*(1-a*.4));cx.stroke();}
   else if(f.k==='spark'){cx.fillStyle='#fff7a0';for(let i=0;i<7;i++){const an=i*.9+f.t*6,rr=S*(.25+.5*(1-a)),x=bx+Math.cos(an)*rr,y=by+Math.sin(an)*rr*.6,s=S*.09;
       cx.beginPath();cx.moveTo(x,y-s*2);cx.lineTo(x+s*.5,y);cx.lineTo(x,y+s*2);cx.lineTo(x-s*.5,y);cx.closePath();cx.fill();cx.beginPath();cx.moveTo(x-s*2,y);cx.lineTo(x,y+s*.5);cx.lineTo(x+s*2,y);cx.lineTo(x,y-s*.5);cx.closePath();cx.fill();}}
+  else if(f.k==='img'){const n=f.n;if(!imgOk(n)){cx.restore();return;}const i=IMG[n],g=f.grow?1+(1-a)*f.grow:1,hh=S*f.s*kz(f.x)*g,ww=hh*i.width/i.height;
+    cx.globalAlpha=Math.min(1,a*2.2);cx.translate(bx,by);if(f.rot)cx.rotate(f.rot);cx.drawImage(i,-ww/2,-hh*(f.bot?1:.5),ww,hh);}
   else if(f.k==='mark'){const m=S*.3*kz(f.x);cx.lineWidth=5;cx.lineCap='round';cx.strokeStyle=f.c;
     if(f.ok){cx.beginPath();cx.ellipse(bx,by,m*1.2,m*.6,0,0,7);cx.stroke();}else{cx.beginPath();cx.moveTo(bx-m,by-m*.55);cx.lineTo(bx+m,by+m*.55);cx.moveTo(bx+m,by-m*.55);cx.lineTo(bx-m,by+m*.55);cx.stroke();}}
   cx.restore();}

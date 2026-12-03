@@ -4,7 +4,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='
 function seg(el,opts,get,set){el.innerHTML='';for(const [v,l] of opts){const b=document.createElement('button');b.textContent=l;b.className=get()===v?'on':'';
   b.onclick=()=>{set(v);save();[...el.children].forEach((x,i)=>x.classList.toggle('on',opts[i][0]===get()));};el.appendChild(b);}}
 function renderSchools(){for(const t of[0,1]){const el=$('sch'+t);el.innerHTML='';SCH.forEach((s,i)=>{const b=document.createElement('button');b.className='sch'+(cfg.sch[t]===i?' on':'');b.style.background=s.c;
-    b.innerHTML='<b></b><span></span>';b.firstChild.textContent=s.e+' '+s.n;b.lastChild.textContent=s.trait;b.onclick=()=>{cfg.sch[t]=i;save();renderSchools();renderPlayers();};el.appendChild(b);});
+    b.innerHTML='<b><img class="em" alt=""></b><span></span>';b.querySelector('img').src=emblemSrc(i);b.firstChild.append(s.n);b.lastChild.textContent=s.trait;b.onclick=()=>{cfg.sch[t]=i;save();renderSchools();renderPlayers();};el.appendChild(b);});
   const s=SCH[cfg.sch[t]];$('st'+t).innerHTML=STAT.map(([n,f])=>'<span>'+n+'</span><span class="bar"><i style="width:'+Math.round(clamp(f(s),.15,1)*100)+'%;background:'+s.c+'"></i></span>').join('');}}
 // 종목: 단식(1:1) / 복식(2:2). 단식에는 협동·4P 가 없다
 function kindUI(){seg($('kindSeg'),[['single','🏸 단식 (1:1)'],['double','🏸🏸 복식 (2:2)']],()=>cfg.kind,v=>{cfg.kind=v;if(!HUMANS[v][cfg.mode])cfg.mode='vs';save();modeUI();renderPlayers();});}
