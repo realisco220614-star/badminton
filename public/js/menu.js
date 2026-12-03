@@ -1,6 +1,7 @@
 // menu.js — 시작 화면 메뉴(종목·학교·2P·점수·듀스·실력·도우미·조작 방식·마이크로비트), 멈춤·끝 화면 버튼
 // ---------- 경기 상태 (2단계부터 rules.js 로 옮긴다) ----------
 let P=[],TM=[],state='menu',paused=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='demo')pause('');});
 // ---------- 메뉴 ----------
 function seg(el,opts,get,set){el.innerHTML='';for(const [v,l] of opts){const b=document.createElement('button');b.textContent=l;b.className=get()===v?'on':'';
   b.onclick=()=>{set(v);save();[...el.children].forEach((x,i)=>x.classList.toggle('on',opts[i][0]===get()));};el.appendChild(b);}}
@@ -35,10 +36,10 @@ function renderPlayers(){const el=$('plist');el.innerHTML='';let n=0;const hs=HU
 renderSchools();renderPlayers();
 $('startBtn').onclick=()=>{const need=[];let n=0;for(const s of HUMANS[cfg.kind][cfg.mode]){n++;if(cfg.inp[n]==='mb'&&!(MB[n]&&MB[n].on))need.push(n+'P');}
   if(need.length){note(need.join(', ')+' 마이크로비트를 먼저 연결하거나 키보드로 바꿔 주세요.');return;}
-  note('🛠 코트와 셔틀콕은 2단계에서 만들어요. 설정은 저장됐어요!');};
+  note('');startDemo();}; // 2단계: 선수 대신 셔틀콕 시험 비행
 function pause(m){if(state==='end'||state==='menu')return;paused=true;$('pauseMsg').textContent=m||'';$('pauseOv').classList.remove('hide');pauseMB();touchUI();}
 $('pauseBtn').onclick=()=>pause('');
-$('resumeBtn').onclick=()=>{paused=false;$('pauseOv').classList.add('hide');touchUI();};
-const home=()=>{state='menu';paused=false;P=[];TM=[];['pauseOv','endOv','hud','pauseBtn'].forEach(id=>$(id).classList.add('hide'));$('menu').classList.remove('hide');renderPlayers();touchUI();};
+$('resumeBtn').onclick=()=>{paused=false;$('pauseOv').classList.add('hide');touchUI();last=performance.now();};
+const home=()=>{state='menu';paused=false;P=[];TM=[];sh.live=false;sh.held=true;['pauseOv','endOv','hud','pauseBtn','demo'].forEach(id=>$(id).classList.add('hide'));$('menu').classList.remove('hide');renderPlayers();touchUI();resize();};
 $('quitBtn').onclick=home;$('homeBtn').onclick=home;
 document.addEventListener('contextmenu',e=>e.preventDefault());

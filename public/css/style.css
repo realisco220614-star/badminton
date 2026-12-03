@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#c98f52 repeating-line
 #hud small{font-size:13px;opacity:.8}
 #pauseBtn{position:fixed;top:8px;left:8px;z-index:4;border:0;border-radius:12px;background:rgba(30,25,70,.78);color:#fff;font:inherit;font-size:17px;padding:9px 12px;cursor:pointer}
 .hide{display:none!important}
-.ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,60,40,.3);padding:8px}
+.ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,30,60,.45);padding:8px}
 .card{background:#fffaf0;border-radius:24px;box-shadow:0 8px 0 #9c6a35;padding:16px 18px;width:min(820px,97vw);max-height:96vh;overflow:auto;text-align:center}
 h1{margin:0 0 2px;font-size:38px;line-height:1.05;color:#1f8a4c;text-shadow:0 3px 0 #ffd23f}
 h2{margin:0 0 8px;font-size:28px}
@@ -59,3 +59,10 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 @media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:84px;height:84px}#tJ{width:68px;height:68px;right:108px}}
 .sch img.emb{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:4px;object-fit:contain}
 .mblive{min-width:70px;text-align:left;font-size:18px;color:#2a2350}
+/* 2단계 시험 패널: 기술 버튼 */
+#demo{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(720px,calc(100vw - 16px));z-index:4;background:rgba(30,25,70,.82);color:#fff;border-radius:16px;padding:6px 8px;text-align:center}
+.dtitle{font-size:14px;opacity:.9;margin-bottom:4px}#demoInfo{color:#ffd23f;margin-left:6px}
+.dbtns{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.dbtns button{font:inherit;font-size:15px;border:0;border-radius:11px;padding:6px 10px;min-height:36px;background:#fffaf0;color:#2a2350;cursor:pointer}
+.dbtns button:active{transform:translateY(2px)}
+.dbtns button.auto{background:#4a4470;color:#fff}.dbtns button.auto.on{background:#1f8a4c}
