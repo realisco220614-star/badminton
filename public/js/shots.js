@@ -30,7 +30,7 @@ function hit(p,key,o){o=o||{};const t=p.team,s=SHOT[key];
   launch(sh.x,y,sh.z,a.v,t,key);sh.serve=!!s.serve;sh.hitter=p;sh.noHit=.15;sh.pow=Math.hypot(...a.v);
   // 자세·글자·효과
   const right=(p.team?-1:1),bh=(sh.z-p.z)*right<-.15; // 라켓 든 손(오른손) 반대쪽이면 백핸드
-  p.pose=key==='smash'?'smash':key==='clear'||key==='drop'?'over':key==='drive'||key==='push'?'drive':s.serve?'serve':'under';p.bh=bh;p.poseT=.4;
+  p.pose=famOf(key,bh);p.bh=bh;p.poseD=p.poseT=key==='smash'?.6:.5; // 동작: 맞힌 뒤 팔로스루 → 준비 자세 (render.js)
   if(key==='smash'&&p.ground){p.vy=3.6*p.s.jump;p.ground=false;}
   lab(p,s.n);const T=TM[t];
   fx.push({k:'swing',x:sh.x,z:sh.z,y,t:.3,T:.3,c:key==='smash'?'#ff5a3c':T.c,a0:key==='smash'?-2.4:y<LOW?.6:-1.2});

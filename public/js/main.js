@@ -2,6 +2,8 @@
 // 조작은 이동 + 치기 버튼 하나. 치기를 누르면 0.35초 동안 셔틀콕이 손에 들어오기를 기다렸다가 친다.
 let shake=0,flash=0,msg='',msgT=0;const fx=[];
 const say=(t,s)=>{msg=t;msgT=s;};
+// 사람 서버: 뒤쪽 방향키를 누르고 있거나, 마이크로비트를 세게 휘두르면 롱 서브
+const srvLongOf=p=>{const i=p.intent||{};return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);};
 function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(p.human){[mx,mz]=humanMove(p);p.fwd=mx*-p.side>.5;p.back=mx*-p.side<-.5;p.rt=mz;} // 네트 쪽·뒤쪽·옆줄 쪽 (치기 방향)
   const steer=g=>{if(!g)return;const dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz);if(d>.06){const k=Math.min(1,d/.3);mx=dx/d*k;mz=dz/d*k;}};
@@ -12,24 +14,27 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
     p.x+=mx*spd*dt;p.z+=mz*spd*dt;p.anim+=dt*Math.hypot(mx,mz)*11;}
   p.x=p.side*clamp(p.x*p.side,.3,CT+1.3);p.z=clamp(p.z,-CW_D-1,CW_D+1);
   const w=p.want;p.want={};
-  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw};if(p.ground&&!p.pose){p.pose='ready';p.poseT=.25;}}
+  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw};}
   // 서브
+  // 서브: 치기를 누르면(컴퓨터는 잠깐 뒤) 셔틀콕을 손에서 놓고, 떨어지는 셔틀콕을 허리 아래에서 언더핸드로 친다
   if(state==='serve'&&p===server&&stT<=0){
-    if(p.human){if(p.act>0&&p.act<HIT_WIN-.08){p.act=0;doServe(p,p.back||p.intent&&p.intent.back);return;}} // 방향키를 조금 늦게 눌러도 되게 0.08초 기다렸다 서브
-    else{doServe(p,Math.random()<(cfg.kind==='single'?.45:.2));return;}}
+    if(p.toss>0){p.toss-=dt;if(p.toss<=0){p.toss=0;p.act=0;doServe(p,p.human?srvLongOf(p):p.srvLong);return;}} // 롱/짧은 서브는 치는 순간 방향키로
+    else if(p.human?p.act>0:true){p.toss=TOSS;p.act=0;}}
   // 치기
   if(state==='rally'&&sh.live){
     if(p.human){if(p.act>0&&canReach(p)){const i=p.intent||{},sw=i.sw,o={fwd:p.fwd||i.fwd,back:p.back||i.back,rt:p.rt||i.rt};
         if(sw){const soft=sw.peak<2600;o.fwd=soft;if(!soft)o.back=false;} // 마이크로비트: 살짝 = 네트 쪽 기술, 세게 = 센 기술
-        p.act=0;if(sh.lastTeam===p.team&&!sh.crossed)lab(p,'✋ 짝꿍이 쳤어요');else hit(p,pickShot(p,o),o);}}
+        p.act=0;if(sh.lastTeam===p.team&&!sh.crossed)lab(p,'✋ 짝꿍이 쳤어요');
+        else if(sh.serve&&receiver&&p!==receiver){lab(p,'✋ 리시버만!');point(1-p.team,'서브는 리시버만 받을 수 있어요!');}
+        else hit(p,pickShot(p,o),o);}}
     else if(aiWantHit(p))aiShot(p);
     if(p===resp&&!p.human&&p.ai.miss&&sh.y<.5&&sh.vy<0&&!p.ai.said){p.ai.said=true;lab(p,'😵 앗!');}}
   if(!p.ground){p.vy-=12*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.ground=true;}}
-  p.act=Math.max(0,p.act-dt);p.poseT-=dt;if(p.poseT<=0)p.pose=null;p.labelT-=dt;}
+  p.act=Math.max(0,p.act-dt);p.split=Math.max(0,p.split-dt);p.poseT-=dt;if(p.poseT<=0)p.pose=null;p.labelT-=dt;}
 function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
   for(let i=fx.length-1;i>=0;i--){fx[i].t-=dt;if(fx[i].t<=0)fx.splice(i,1);}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;q.vy-=G*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.vy*dt;if(q.t<=0||q.y<0)parts.splice(i,1);}
-  if(state==='serve'){stT-=dt;holdShuttle();if(server.human&&stT<-8)doServe(server,false);} // 오래 안 치면 짧은 서브
+  if(state==='serve'){stT-=dt;holdShuttle();if(server.human&&stT<-8&&!server.toss)server.toss=TOSS;} // 오래 안 치면 짧은 서브
   for(const p of P)updP(p,dt);
   if(state==='rally'&&sh.live){sh.noHit-=dt;const ev=shTick(dt);
     if(ev==='cross'&&sh.shot==='hairpin')fx.push({k:'spark',x:0,z:sh.z,y:NET+.25,t:.6,T:.6}); // 헤어핀: 네트 위 반짝임

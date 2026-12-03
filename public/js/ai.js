@@ -11,11 +11,13 @@ function planFor(p){const path=sh.path,spd=pSpd(p),react=p.human?.05:LV[cfg.lv].
     const d=Math.max(0,Math.hypot(q.x-p.x,q.z-p.z)-p.reach*.6);if(d/spd+react<=q.t-sh.t)return {x:q.x,z:q.z,y:q.y,t:q.t,ok:true};}
   const L=path[path.length-1]||{x:sh.x,z:sh.z,y:0,t:sh.t};return {x:L.x,z:L.z,y:Math.max(.2,L.y),t:L.t,ok:false,first};}
 // 셔틀콕을 친 뒤: 받을 팀에서 가장 빨리 갈 수 있는 사람이 받는다. 컴퓨터는 이때 못 받을지(센 공), 그냥 둘지(밖으로 나감) 정한다
-function afterHit(hitter,key){const rt=1-hitter.team,Lv=LV[cfg.lv];resp=null;let best=1e9;
+// 서브는 리시버만 받을 수 있다(복식). 상대가 치는 순간 받을 팀은 스플릿 스텝
+function afterHit(hitter,key){const rt=1-hitter.team,Lv=LV[cfg.lv],srv=sh.serve&&receiver&&receiver.team===rt;resp=null;let best=1e9;
   for(const p of P){p.ai.wait=p.human?0:Lv.react*rnd(.6,1.3);if(p.team!==rt){p.plan=null;continue;}
-    p.plan=planFor(p);const c=(p.plan.ok?0:100)+p.plan.t+Math.hypot(p.plan.x-p.x,p.plan.z-p.z)*.05;if(c<best){best=c;resp=p;}}
+    if(key!=='cord'&&p.ground)p.split=.22;
+    p.plan=planFor(p);const c=(p.plan.ok?0:100)+p.plan.t+Math.hypot(p.plan.x-p.x,p.plan.z-p.z)*.05+(srv&&p!==receiver?1e6:0);if(c<best){best=c;resp=p;}}
   if(!resp)return;const L=sh.land,p=resp;
-  if(!p.human){const out=L&&!L.caught&&!inCourt(L.x,L.z)&&L.x*p.side>0;p.ai.leave=out;
+  if(!p.human){const out=L&&!L.caught&&L.x*p.side>0&&!(sh.serve?serviceBox().in(L.x,L.z):inCourt(L.x,L.z));p.ai.leave=out; // 구역 밖으로 나갈 서브·셔틀콕은 그냥 둔다
     const far=Math.hypot(L.x-p.x,L.z-p.z);let m=Lv.slip;
     if(key==='smash')m=Lv.dig*(sh.pow/30)**2*(1+Math.max(0,hitter.s.steep-1));      // 센 스매시 (불꽃고는 더 세다, 날개고는 더 가파르다)
     else if(key==='drop')m=far>2.4?Lv.dig*.55:Lv.dig*.12;                            // 멀리 떨어진 날카로운 드롭

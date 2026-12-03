@@ -96,45 +96,79 @@ function racket(x,y,a,u){const dx=Math.sin(a),dy=Math.cos(a),hx=x+dx*u*.62,hy=y+
   cx.save();cx.translate(hx,hy);cx.rotate(-a);cx.beginPath();cx.ellipse(0,0,u*.19,u*.25,0,0,7);cx.fillStyle='rgba(255,255,255,.25)';cx.fill();
   cx.save();cx.clip();cx.strokeStyle='rgba(20,20,20,.75)';cx.lineWidth=1;for(let i=-3;i<=3;i++){cx.beginPath();cx.moveTo(i*u*.055,-u*.3);cx.lineTo(i*u*.055,u*.3);cx.stroke();cx.beginPath();cx.moveTo(-u*.3,i*u*.07);cx.lineTo(u*.3,i*u*.07);cx.stroke();}cx.restore();
   cx.strokeStyle='#fff';cx.lineWidth=u*.055;cx.beginPath();cx.ellipse(0,0,u*.19,u*.25,0,0,7);cx.stroke();cx.strokeStyle='rgba(40,40,50,.5)';cx.lineWidth=1;cx.stroke();cx.restore();}
-// 자세마다 [오른팔 위·아래 각도, 라켓 각도 시작→끝]. rs = 오른손이 화면의 어느 쪽인지 (뒷모습 +1, 앞모습 -1)
-//  오버헤드: 라켓을 머리 위로 · 스매시: 점프해서 몸을 젖히고 내리치기 · 언더핸드: 무릎 굽히고 아래에서 위로 · 드라이브: 옆으로 휘두르기
-const POSE={idle:{u:.45,f:1.1,r:[2.3,2.3],c:0},ready:{u:1.3,f:2.3,r:[2.9,2.9],c:.12},serve:{u:.35,f:.6,r:[.3,1.6],c:.06},
-  over:{u:2.9,f:3.0,r:[2.6,3.6],c:0},smash:{u:2.7,f:2.3,r:[3.4,1.3],c:0,tilt:.18},drive:{u:1.6,f:1.6,r:[2.4,.9],c:.08},under:{u:.7,f:.9,r:[.2,2.4],c:.22}};
-function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.x,0),by=gy-p.y*S*KH*k,back=p.team===0,PI=Math.PI,rs=back?1:-1;
-  const pose=p.pose||(p.act>0||state==='serve'&&p===server?(p===server&&state==='serve'?'serve':'ready'):'idle'),A=POSE[pose],pr=p.pose?clamp(1-p.poseT/.4,0,1):0;
+// ---------- 배드민턴 동작: 준비(백스윙) → 맞히기 → 팔로스루 → 다시 준비 자세 ----------
+// 각도는 "라켓 든 쪽이 +" 기준 (0 = 아래, PI = 위). ru·rf = 오른팔 위·아래, rk = 라켓, lu·lf = 왼팔, ln = 몸 기울기, cr = 무릎 굽힘, lg = 런지(앞발 내딛기)
+const K=(ru,rf,rk,lu,lf,ln,cr,lg)=>({ru,rf,rk,lu,lf,ln,cr,lg});
+const BASE={idle:K(.4,1.0,2.2,-.35,-.3,0,0,0),            // 쉬는 자세
+  ready:K(.9,2.0,2.6,-.7,-1.3,0,.13,0),                    // 랠리 준비: 무릎 굽히고 라켓을 앞에 세운다
+  recv:K(1.5,2.6,3.0,-1.1,-1.8,0,.2,.35)};                 // 서브 받기: 한 발 앞, 라켓을 높이
+// b = 백스윙, c = 맞히는 순간, f = 팔로스루, h = (서브) 셔틀콕을 들고 기다리는 자세. ...B = 백핸드
+const STROKE={
+ over: {b:K(2.3,.7,.2,-2.8,-3.0,-.12,.05,0),c:K(3.0,3.1,3.1,-1.0,-.6,.02,.02,0),f:K(-.7,-.4,-.5,-.4,-.2,.12,.08,0)},     // 오버헤드: 왼손으로 셔틀콕을 가리키고 라켓을 등 뒤로 떨어뜨렸다가 위로 채찍처럼
+ smash:{b:K(2.5,.5,0,-2.9,-3.1,-.25,0,0),c:K(2.9,2.8,2.7,-.9,-.4,.05,0,0),f:K(-.5,-.5,-.6,-.3,-.2,.25,.15,0)},           // 점프 스매시: 몸을 활처럼 젖혔다가 아래로 내리꽂기
+ drive:{b:K(1.7,2.5,2.8,-1.2,-1.4,-.06,.1,.2),c:K(1.55,1.6,1.6,-.7,-.6,0,.1,.25),f:K(-.6,-1.5,-1.9,-.4,-.3,.08,.1,.15)}, // 드라이브: 옆으로 납작하게
+ driveB:{b:K(-.6,-2.1,-2.7,-.5,-.3,.08,.1,.2),c:K(-1.4,-1.6,-1.6,-.4,-.3,0,.1,.25),f:K(1.6,2.3,2.6,-.9,-1.1,-.06,.1,.15)},
+ net:  {b:K(1.0,1.4,1.7,-1.9,-1.7,0,.2,1),c:K(1.15,1.7,2.0,-1.9,-1.8,0,.2,1),f:K(1.25,2.0,2.4,-1.8,-1.7,0,.2,.9)},     // 헤어핀: 깊게 런지, 라켓을 앞에 두고 살짝
+ netB: {b:K(-1.0,-1.4,-1.7,-1.6,-1.5,0,.2,1),c:K(-1.15,-1.7,-2.0,-1.6,-1.5,0,.2,1),f:K(-1.25,-2.0,-2.4,-1.5,-1.4,0,.2,.9)},
+ lift: {b:K(.5,.1,-.2,-1.8,-1.6,0,.25,1),c:K(1.1,1.7,1.9,-1.7,-1.6,0,.22,1),f:K(2.6,2.9,3.0,-1.0,-.8,-.05,.12,.6)},      // 리프트: 런지해서 아래에서 위로 크게
+ liftB:{b:K(-.7,-.3,-.2,-1.5,-1.3,0,.25,1),c:K(-1.2,-1.7,-1.9,-1.4,-1.3,0,.22,1),f:K(-2.4,-2.8,-3.0,-.9,-.8,.05,.12,.6)},
+ srvL: {h:K(.6,.4,.8,-.45,-.35,0,.05,.3),b:K(.45,.05,-.3,-.9,-1.1,-.05,.08,.3),c:K(.9,1.3,1.5,-.9,-.7,0,.06,.3),f:K(2.4,2.8,3.0,-.6,-.4,.05,.03,.3)},   // 롱 서브: 포핸드 언더핸드
+ srvS: {h:K(-.4,-1.0,-.4,-.45,-.35,0,.08,.3),b:K(-.3,-.7,-.05,-.9,-1.1,0,.08,.3),c:K(-.6,-1.3,-1.1,-.9,-.7,0,.08,.3),f:K(-.8,-1.7,-1.8,-.8,-.6,0,.08,.3)}}; // 짧은 서브: 백핸드로 살짝 밀기
+// 칠 기술 → 동작
+function famOf(key,bh){const f=key==='smash'?'smash':key==='clear'||key==='drop'?'over':key==='drive'||key==='push'?'drive':key==='hairpin'?'net':key==='lift'?'lift':key==='long'?'srvL':key==='short'?'srvS':'drive';
+  return bh&&STROKE[f+'B']?f+'B':f;}
+// 받을 셔틀콕을 보고 미리 백스윙 (날아올 자리 높이로 기술 짐작)
+function prepFam(p){const q=p.plan,k=heightKind(q.y,q.x),bh=(q.z-p.z)*(p.team?-1:1)<-.15;
+  return famOf(k==='high'?(Math.abs(q.x)<SMASH_ZONE?'smash':'clear'):k==='mid'?'drive':Math.abs(q.x)<2.6?'hairpin':'lift',bh);}
+// 지금 동작: fam = 기술 동작, ph = -1 기본→백스윙(0)→맞히기(1)→팔로스루(2)→기본(3)
+function phaseOf(p){
+  if(p.pose){const D=p.poseD||.5,q=clamp(1-p.poseT/D,0,1);return {fam:p.pose,ph:q<.08?.5+q/.08*.5:q<.5?1+(q-.08)/.42:2+(q-.5)/.5};}
+  if(state==='serve'&&p===server){const lg=p.human?srvLongOf(p):p.srvLong;return {fam:lg?'srvL':'srvS',ph:p.toss>0?-1+clamp(1-p.toss/TOSS,0,1):-1};}
+  if(state==='rally'&&p===resp&&sh.live&&sh.lastTeam!==p.team&&p.plan&&!p.ai.leave&&!p.ai.miss){const tau=p.plan.t-sh.t;
+    if(tau<.5&&Math.hypot(p.plan.x-p.x,p.plan.z-p.z)<p.reach+.8)return {fam:prepFam(p),ph:-1+clamp(1-tau/.5,0,1)};}
+  return null;}
+const ease=t=>t*t*(3-2*t),PI3=Math.PI*3;
+function frameOf(p,st,base){if(!st)return base;const S=STROKE[st.fam],seq=[S.h||base,S.b,S.c,S.f,base],ph=clamp(st.ph,-1,3),i=Math.min(3,Math.floor(ph+1)),t=ease(ph+1-i),A=seq[i],B=seq[i+1],o={};
+  for(const k in A){let d=B[k]-A[k];if(k[0]==='r'||k[0]==='l'&&k!=='lg'){d=(d+PI3)%(2*Math.PI)-Math.PI;}o[k]=A[k]+d*t;}return o;} // 팔·라켓 각도는 가까운 쪽으로 돈다 (오버헤드 팔로스루는 머리 위를 넘어 반대쪽 아래로)
+function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.x,0),back=p.team===0,PI=Math.PI,rs=back?1:-1;
+  const moving=p.ground&&p._an!==undefined&&p._an!==p.anim;p._an=p.anim;
+  const base=state==='rally'?BASE.ready:state==='serve'?(p===receiver?BASE.recv:p===server?BASE.idle:BASE.ready):BASE.idle;
+  const st=phaseOf(p),F=frameOf(p,st,base),fam=st?st.fam:'',ph=st?st.ph:-1;
+  const hop=p.split>0?Math.sin(PI*(1-p.split/.22))*.12:0,by=gy-p.y*S*KH*k-hop*u; // 스플릿 스텝: 상대가 치는 순간 살짝 뛴다
   const X=dx=>bx+dx*u,Y=dy=>by-dy*u,OL='rgba(40,25,30,.55)';
   const seg=(x0,y0,x1,y1,w,c)=>{cx.strokeStyle=c;cx.lineWidth=w*u;cx.lineCap='round';cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();};
-  const limb=(sx,sy,a1,l1,a2,l2,w,c1,c2)=>{const x0=X(sx),y0=Y(sy),x1=x0+Math.sin(a1)*l1*u,y1=y0+Math.cos(a1)*l1*u,x2=x1+Math.sin(a2)*l2*u,y2=y1+Math.cos(a2)*l2*u;
-    seg(x0,y0,x1,y1,w+.06,OL);seg(x1,y1,x2,y2,w*.85+.06,OL);seg(x0,y0,x1,y1,w,c1);seg(x1,y1,x2,y2,w*.85,c2);cx.fillStyle=p.skin;cx.beginPath();cx.arc(x2,y2,.07*u,0,7);cx.fill();return [x2,y2];};
+  const arm=(sx,sy,a1,a2)=>{const x0=X(sx),y0=Y(sy),x1=x0+Math.sin(a1)*.3*u,y1=y0+Math.cos(a1)*.3*u;return [x0,y0,x1,y1,x1+Math.sin(a2)*.27*u,y1+Math.cos(a2)*.27*u];};
+  const limb=(a,w,c1,c2)=>{seg(a[0],a[1],a[2],a[3],w+.06,OL);seg(a[2],a[3],a[4],a[5],w*.85+.06,OL);seg(a[0],a[1],a[2],a[3],w,c1);seg(a[2],a[3],a[4],a[5],w*.85,c2);cx.fillStyle=p.skin;cx.beginPath();cx.arc(a[4],a[5],.07*u,0,7);cx.fill();};
   // 그림자 + 칠 수 있을 때 발밑 고리 (사람 선수만: "지금!")
-  cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*.42,u*.16,0,0,7);cx.fill();
-  if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&canReach(p,.15)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
-  cx.save();if(A.tilt){cx.translate(bx,Y(.8));cx.rotate(rs*-A.tilt*(1-pr*2));cx.translate(-bx,-Y(.8));}
-  const crouch=A.c,run=Math.sin(p.anim),moving=pose==='idle'&&p.ground&&Math.abs(run)>.01,hip=.74-crouch,sh2=hip+.6,hc=sh2+.36;
-  for(const s of[-1,1]){const lift=!p.ground?(s<0?.22:.1):moving?Math.max(0,run*s)*.16:0,knee=crouch?.16*s:0; // 다리
-    const top=[X(s*.12),Y(hip)],kn=[X(s*.15+knee),Y((hip+lift)/2+.02)],ft=[X(s*.15),Y(lift)];
+  cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*(.42+F.lg*.12),u*.16,0,0,7);cx.fill();
+  if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&canReach(p,.15)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
+  // 다리: 무릎 굽힘·런지(라켓 쪽 발을 네트 쪽으로 크게)·달리기·점프(스매시는 공중에서 다리 바꾸기)
+  const run=Math.sin(p.anim),hip=.74-F.cr-F.lg*.1+(hop?.0:0),sh2=hip+.6,hc=sh2+.36,fw=back?.26:-.16,sc=clamp(ph-.5,0,1);
+  for(const s of[-1,1]){const rl=s===rs;let lift=!p.ground?(fam==='smash'?(rl?.3-.24*sc:.06+.24*sc):(s<0?.22:.1)):moving?Math.max(0,run*s)*.16:0;
+    let fx2=s*(.15+F.cr*.25+hop*.4),fy=lift;if(p.ground){fx2+=rl?F.lg*.16*rs:-F.lg*.05*rs;fy+=rl?F.lg*fw:-F.lg*fw*.3;}
+    const top=[X(s*.12),Y(hip)],ft=[X(fx2),Y(fy)],kn=[(top[0]+ft[0])/2+s*u*(.03+F.cr*.25),(top[1]+ft[1])/2-u*.02];
     seg(top[0],top[1],kn[0],kn[1],.22,OL);seg(kn[0],kn[1],ft[0],ft[1],.19,OL);seg(top[0],top[1],kn[0],kn[1],.17,T.d);seg(kn[0],kn[1],ft[0],ft[1],.14,p.skin);
     cx.fillStyle='#f4f4f4';cx.strokeStyle=OL;cx.lineWidth=1.5;cx.beginPath();cx.ellipse(ft[0]+s*u*.03,ft[1],u*.11,u*.06,0,0,7);cx.fill();cx.stroke();} // 실내화
+  // 윗몸: 엉덩이를 축으로 기울인다 (스매시 전 뒤로 젖히고, 친 뒤 앞으로)
+  cx.save();cx.translate(bx,Y(hip));cx.rotate(-F.ln*rs);cx.translate(-bx,-Y(hip));
   const rr=(x,y,w,h,r,c)=>{cx.fillStyle=c;cx.strokeStyle=OL;cx.lineWidth=2;cx.beginPath();if(cx.roundRect)cx.roundRect(X(x),Y(y+h),w*u,h*u,r*u);else cx.rect(X(x),Y(y+h),w*u,h*u);cx.fill();cx.stroke();};
   rr(-.28,hip-.12,.56,.25,.08,T.d);rr(-.3,hip+.05,.6,sh2-hip+.02,.14,T.c); // 반바지·상의
   cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(X(-.3),Y(hip+.22),.6*u,.05*u);
   if(back){cx.font=Math.round(u*.34)+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3;cx.strokeStyle='rgba(255,255,255,.9)';cx.strokeText(p.human?p.num:'★',bx,Y(hip+.38));cx.fillStyle=T.d;cx.fillText(p.human?p.num:'★',bx,Y(hip+.38));}
-  // 오른팔 + 라켓 (휘두르는 동안 라켓 각도가 시작→끝으로)
-  const ra=(A.r[0]+(A.r[1]-A.r[0])*pr)*rs,fa=A.f*rs+(ra-A.r[0]*rs)*.5,bh=p.bh&&(pose==='drive'||pose==='under')?-1:1;
-  const drawRight=()=>{const h=limb(.28*rs*bh,sh2-.06,A.u*rs*bh,.3,fa*bh,.27,.13,T.c,p.skin);racket(h[0],h[1],ra*bh,u);};
-  const la=pose==='over'||pose==='smash'?-rs*2.6:pose==='serve'?-rs*1.3:-rs*(.35+(moving?run*.3:0)); // 왼팔: 높은 공은 셔틀콕 쪽을 가리킨다
-  const up=pose==='over'||pose==='smash'||pose==='ready';
-  if(!up)drawRight();limb(-.28*rs,sh2-.06,la,.3,la*.85,.27,.13,T.c,p.skin);
+  // 오른팔 + 라켓. 휘두르는 동안 지나간 라켓 자리를 흐리게 남긴다
+  const ra=f=>arm(.28*rs,sh2-.06,f.ru*rs,f.rf*rs),R0=ra(F),up=Math.abs(F.ru)>2.1;
+  const drawRight=()=>{if(st&&ph>.55&&ph<2.1)for(const [d,al] of[[.32,.12],[.16,.25]]){const G2=frameOf(p,{fam,ph:ph-d},base),g=ra(G2);cx.globalAlpha=al;racket(g[4],g[5],G2.rk*rs,u);cx.globalAlpha=1;}
+    limb(R0,.13,T.c,p.skin);racket(R0[4],R0[5],F.rk*rs,u);};
+  if(!up)drawRight();limb(arm(-.28*rs,sh2-.06,F.lu*rs,F.lf*rs),.13,T.c,p.skin);
   // 머리
   const hx=bx,hy=Y(hc),R=.33*u;cx.fillStyle=OL;cx.beginPath();cx.arc(hx,hy,R+2,0,7);cx.fill();cx.fillStyle=p.skin;cx.beginPath();cx.arc(hx,hy,R,0,7);cx.fill();
   cx.fillStyle=T.s.hair;if(back){cx.beginPath();cx.arc(hx,hy,R,PI*.95,PI*2.05);cx.lineTo(hx+R*.9,hy+R*.4);cx.lineTo(hx-R*.9,hy+R*.4);cx.closePath();cx.fill();}
   else{cx.beginPath();cx.arc(hx,hy,R,PI*1.02,PI*1.98);cx.lineTo(hx+R,hy-R*.05);cx.lineTo(hx-R,hy-R*.05);cx.closePath();cx.fill();
     cx.fillStyle='#2a1a1a';for(const s of[-1,1]){cx.beginPath();cx.ellipse(hx+s*R*.36,hy+R*.24,R*.09,R*.14,0,0,7);cx.fill();}
-    cx.strokeStyle='#8a3030';cx.lineWidth=1.8;cx.beginPath();if(pose==='smash')cx.arc(hx,hy+R*.56,R*.14,0,PI);else{cx.moveTo(hx-R*.12,hy+R*.56);cx.lineTo(hx+R*.12,hy+R*.53);}cx.stroke();}
+    cx.strokeStyle='#8a3030';cx.lineWidth=1.8;cx.beginPath();if(fam==='smash'&&ph>.5)cx.arc(hx,hy+R*.56,R*.14,0,PI);else{cx.moveTo(hx-R*.12,hy+R*.56);cx.lineTo(hx+R*.12,hy+R*.53);}cx.stroke();}
   cx.strokeStyle=T.c;cx.lineWidth=R*.2;cx.beginPath();cx.arc(hx,hy,R*.98,PI*1.12,PI*1.88);cx.stroke(); // 학교 색 머리띠
   if(up)drawRight();
-  if(pose==='smash'&&pr<.8){cx.strokeStyle='rgba(255,90,60,.85)';cx.lineWidth=u*.1;cx.beginPath();cx.arc(bx+rs*u*.2,Y(hc+.2),u*1.0,PI*1.15,PI*1.75);cx.stroke();}
-  if(pose==='serve'&&state==='serve'&&p===server){} // 서브 셔틀콕은 drawShuttle 이 왼손 자리에 그린다
+  if(fam==='smash'&&ph>.6&&ph<1.7){cx.strokeStyle='rgba(255,90,60,'+(.85*(1.7-ph))+')';cx.lineWidth=u*.1;cx.beginPath();cx.arc(X(.1*rs),Y(sh2),u*.9,rs>0?PI*1.2:PI*1.8,rs>0?PI*1.95:PI*1.05,rs<0);cx.stroke();}
   cx.restore();
   // 이름표
   const ty=by-(hc+.62+(up?.5:0))*u,lb=p.human?p.name:'🤖';cx.font=Math.round(u*(p.human?.36:.3))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';const wd=cx.measureText(lb).width+u*.3;
@@ -146,7 +180,9 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
     cx.strokeText(txt,tx2,ty-u*.5-b);cx.fillStyle=col;cx.fillText(txt,tx2,ty-u*.5-b);}}
 // 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
 function hint(p){const m=cfg.inp[p.num],mb=m==='mb',ar=m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽]
-  if(state==='serve'&&p===server)return mb?'▼ 서브! 살짝 = 짧게 · 세게 = 길게':'▼ 서브! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';
+  if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';
+  if(state==='serve'&&p===receiver)return '▼ 받을 준비! 서브가 오면 쳐요';
+  if(state==='rally'&&sh.serve&&receiver&&p!==receiver&&p.team===receiver.team)return '✋ 서브는 '+receiver.name+'가 받아요';
   if(state!=='rally'||p!==resp||!sh.live||sh.lastTeam===p.team||!p.plan)return '';
   const k=heightKind(p.plan.y,p.plan.x),deep=Math.abs(p.plan.x)>SMASH_ZONE;
   if(k==='high')return mb?(deep?'▼ 높은 공: 세게 = 클리어 · 살짝 = 드롭':'▼ 높은 공: 세게 = 스매시 · 살짝 = 드롭'):deep?'▼ 높은 공: 치기 = 클리어 · '+ar[0]+' = 드롭':'▼ 높은 공: 치기 = 스매시 · '+ar[0]+' = 드롭';
