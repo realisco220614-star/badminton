@@ -1,7 +1,6 @@
 // render.js — 체육관·코트·네트·셔틀콕·효과 그리기 (위에서 비스듬히 내려다본 세로 코트, 블록 비치발리볼과 같은 구도)
 const cv=$('cv');let cx=cv.getContext('2d');
-let shake=0,flash=0,msg='',msgT=0;const fx=[];
-const say=(t,s)=>{msg=t;msgT=s;};
+// (흔들림 shake·섬광 flash·가운데 글 msg·효과 fx 는 main.js)
 // ---------- 좌표 변환: 먼 쪽(위)일수록 작게 ----------
 const PK=.028,KZ=.82,KH=.62; // 원근: 멀수록 줄어드는 정도, 바닥 길이·높이를 화면 세로로 줄이는 비율
 let W=0,H=0,S=30,CX=0,CY=0;    // 화면 크기, 1m 의 화면 크기(px), 네트 가운데 바닥의 화면 위치
@@ -11,7 +10,7 @@ function quad(a,b,c2,d,fill,stroke,lw){cx.beginPath();cx.moveTo(...a);cx.lineTo(
 const WALL=CT+2.1; // 체육관 벽(관중석 아래)이 있는 자리
 // 화면 맞추기: 코트 전체 + 위쪽 관중석 + 양옆 깃발이 잘리지 않게. 아래는 터치 버튼·시험 패널 자리를 비운다
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
-  const panel=$('demo'),top=state==='menu'?18:58,bot=panel&&!panel.classList.contains('hide')?panel.offsetHeight+10:touchOn?(W<H?150:20):18;
+  const top=state==='menu'?18:58,bot=touchOn?(W<H?150:20):18;
   const head=2.9,foot=1.2,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위)
   S=Math.min(W/9.9,(H-top-bot)/h);CX=W/2;CY=top+(CT*KZ+head)*S+Math.max(0,(H-top-bot-h*S)/2);joyHome();}
 addEventListener('resize',resize);
@@ -57,7 +56,7 @@ function netDraw(){const z0=-CW_D,z1=CW_D;
 
 // ---------- 셔틀콕 ----------
 // 그림자와 떨어질 자리 ✕ (받을 팀 색)
-function drawShadow(){if(sh.held&&!sh.live&&state==='menu')return;const k=kz(sh.x),s=Math.max(.35,1-sh.y*.08);
+function drawShadow(){if(state==='menu')return;const k=kz(sh.x),s=Math.max(.35,1-sh.y*.08);
   cx.fillStyle='rgba(0,0,0,.28)';cx.beginPath();cx.ellipse(SX(sh.x,sh.z),SY(sh.x),S*.13*k*s,S*.06*k*s,0,0,7);cx.fill();
   const L=sh.land;if(sh.live&&L&&!L.caught){const t=L.x<0?0:1,m=S*.24*kz(L.x),px=SX(L.x,L.z),py=SY(L.x);cx.lineCap='round';
     cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=6;cx.beginPath();cx.moveTo(px-m,py-m*.55);cx.lineTo(px+m,py+m*.55);cx.moveTo(px+m,py-m*.55);cx.lineTo(px-m,py+m*.55);cx.stroke();
@@ -90,14 +89,89 @@ function drawFx(f){const bx=SX(f.x,f.z),by=SY(f.x,f.y||0),a=clamp(f.t/f.T,0,1);c
     if(f.ok){cx.beginPath();cx.ellipse(bx,by,m*1.2,m*.6,0,0,7);cx.stroke();}else{cx.beginPath();cx.moveTo(bx-m,by-m*.55);cx.lineTo(bx+m,by+m*.55);cx.moveTo(bx+m,by-m*.55);cx.lineTo(bx-m,by+m*.55);cx.stroke();}}
   cx.restore();}
 
+// ---------- 선수 (코드로 그린 캐릭터 + 라켓) ----------
+// 라켓: 흰 틀에 검은 줄. (x,y) 손잡이 끝에서 각도 a(0 = 아래, PI = 위, + = 화면 오른쪽) 쪽으로
+function racket(x,y,a,u){const dx=Math.sin(a),dy=Math.cos(a),hx=x+dx*u*.62,hy=y+dy*u*.62;
+  cx.strokeStyle='#3a3a44';cx.lineWidth=u*.06;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+dx*u*.36,y+dy*u*.36);cx.stroke();
+  cx.save();cx.translate(hx,hy);cx.rotate(-a);cx.beginPath();cx.ellipse(0,0,u*.19,u*.25,0,0,7);cx.fillStyle='rgba(255,255,255,.25)';cx.fill();
+  cx.save();cx.clip();cx.strokeStyle='rgba(20,20,20,.75)';cx.lineWidth=1;for(let i=-3;i<=3;i++){cx.beginPath();cx.moveTo(i*u*.055,-u*.3);cx.lineTo(i*u*.055,u*.3);cx.stroke();cx.beginPath();cx.moveTo(-u*.3,i*u*.07);cx.lineTo(u*.3,i*u*.07);cx.stroke();}cx.restore();
+  cx.strokeStyle='#fff';cx.lineWidth=u*.055;cx.beginPath();cx.ellipse(0,0,u*.19,u*.25,0,0,7);cx.stroke();cx.strokeStyle='rgba(40,40,50,.5)';cx.lineWidth=1;cx.stroke();cx.restore();}
+// 자세마다 [오른팔 위·아래 각도, 라켓 각도 시작→끝]. rs = 오른손이 화면의 어느 쪽인지 (뒷모습 +1, 앞모습 -1)
+//  오버헤드: 라켓을 머리 위로 · 스매시: 점프해서 몸을 젖히고 내리치기 · 언더핸드: 무릎 굽히고 아래에서 위로 · 드라이브: 옆으로 휘두르기
+const POSE={idle:{u:.45,f:1.1,r:[2.3,2.3],c:0},ready:{u:1.3,f:2.3,r:[2.9,2.9],c:.12},serve:{u:.35,f:.6,r:[.3,1.6],c:.06},
+  over:{u:2.9,f:3.0,r:[2.6,3.6],c:0},smash:{u:2.7,f:2.3,r:[3.4,1.3],c:0,tilt:.18},drive:{u:1.6,f:1.6,r:[2.4,.9],c:.08},under:{u:.7,f:.9,r:[.2,2.4],c:.22}};
+function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.x,0),by=gy-p.y*S*KH*k,back=p.team===0,PI=Math.PI,rs=back?1:-1;
+  const pose=p.pose||(p.act>0||state==='serve'&&p===server?(p===server&&state==='serve'?'serve':'ready'):'idle'),A=POSE[pose],pr=p.pose?clamp(1-p.poseT/.4,0,1):0;
+  const X=dx=>bx+dx*u,Y=dy=>by-dy*u,OL='rgba(40,25,30,.55)';
+  const seg=(x0,y0,x1,y1,w,c)=>{cx.strokeStyle=c;cx.lineWidth=w*u;cx.lineCap='round';cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();};
+  const limb=(sx,sy,a1,l1,a2,l2,w,c1,c2)=>{const x0=X(sx),y0=Y(sy),x1=x0+Math.sin(a1)*l1*u,y1=y0+Math.cos(a1)*l1*u,x2=x1+Math.sin(a2)*l2*u,y2=y1+Math.cos(a2)*l2*u;
+    seg(x0,y0,x1,y1,w+.06,OL);seg(x1,y1,x2,y2,w*.85+.06,OL);seg(x0,y0,x1,y1,w,c1);seg(x1,y1,x2,y2,w*.85,c2);cx.fillStyle=p.skin;cx.beginPath();cx.arc(x2,y2,.07*u,0,7);cx.fill();return [x2,y2];};
+  // 그림자 + 칠 수 있을 때 발밑 고리 (사람 선수만: "지금!")
+  cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*.42,u*.16,0,0,7);cx.fill();
+  if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&canReach(p,.15)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
+  cx.save();if(A.tilt){cx.translate(bx,Y(.8));cx.rotate(rs*-A.tilt*(1-pr*2));cx.translate(-bx,-Y(.8));}
+  const crouch=A.c,run=Math.sin(p.anim),moving=pose==='idle'&&p.ground&&Math.abs(run)>.01,hip=.74-crouch,sh2=hip+.6,hc=sh2+.36;
+  for(const s of[-1,1]){const lift=!p.ground?(s<0?.22:.1):moving?Math.max(0,run*s)*.16:0,knee=crouch?.16*s:0; // 다리
+    const top=[X(s*.12),Y(hip)],kn=[X(s*.15+knee),Y((hip+lift)/2+.02)],ft=[X(s*.15),Y(lift)];
+    seg(top[0],top[1],kn[0],kn[1],.22,OL);seg(kn[0],kn[1],ft[0],ft[1],.19,OL);seg(top[0],top[1],kn[0],kn[1],.17,T.d);seg(kn[0],kn[1],ft[0],ft[1],.14,p.skin);
+    cx.fillStyle='#f4f4f4';cx.strokeStyle=OL;cx.lineWidth=1.5;cx.beginPath();cx.ellipse(ft[0]+s*u*.03,ft[1],u*.11,u*.06,0,0,7);cx.fill();cx.stroke();} // 실내화
+  const rr=(x,y,w,h,r,c)=>{cx.fillStyle=c;cx.strokeStyle=OL;cx.lineWidth=2;cx.beginPath();if(cx.roundRect)cx.roundRect(X(x),Y(y+h),w*u,h*u,r*u);else cx.rect(X(x),Y(y+h),w*u,h*u);cx.fill();cx.stroke();};
+  rr(-.28,hip-.12,.56,.25,.08,T.d);rr(-.3,hip+.05,.6,sh2-hip+.02,.14,T.c); // 반바지·상의
+  cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(X(-.3),Y(hip+.22),.6*u,.05*u);
+  if(back){cx.font=Math.round(u*.34)+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3;cx.strokeStyle='rgba(255,255,255,.9)';cx.strokeText(p.human?p.num:'★',bx,Y(hip+.38));cx.fillStyle=T.d;cx.fillText(p.human?p.num:'★',bx,Y(hip+.38));}
+  // 오른팔 + 라켓 (휘두르는 동안 라켓 각도가 시작→끝으로)
+  const ra=(A.r[0]+(A.r[1]-A.r[0])*pr)*rs,fa=A.f*rs+(ra-A.r[0]*rs)*.5,bh=p.bh&&(pose==='drive'||pose==='under')?-1:1;
+  const drawRight=()=>{const h=limb(.28*rs*bh,sh2-.06,A.u*rs*bh,.3,fa*bh,.27,.13,T.c,p.skin);racket(h[0],h[1],ra*bh,u);};
+  const la=pose==='over'||pose==='smash'?-rs*2.6:pose==='serve'?-rs*1.3:-rs*(.35+(moving?run*.3:0)); // 왼팔: 높은 공은 셔틀콕 쪽을 가리킨다
+  const up=pose==='over'||pose==='smash'||pose==='ready';
+  if(!up)drawRight();limb(-.28*rs,sh2-.06,la,.3,la*.85,.27,.13,T.c,p.skin);
+  // 머리
+  const hx=bx,hy=Y(hc),R=.33*u;cx.fillStyle=OL;cx.beginPath();cx.arc(hx,hy,R+2,0,7);cx.fill();cx.fillStyle=p.skin;cx.beginPath();cx.arc(hx,hy,R,0,7);cx.fill();
+  cx.fillStyle=T.s.hair;if(back){cx.beginPath();cx.arc(hx,hy,R,PI*.95,PI*2.05);cx.lineTo(hx+R*.9,hy+R*.4);cx.lineTo(hx-R*.9,hy+R*.4);cx.closePath();cx.fill();}
+  else{cx.beginPath();cx.arc(hx,hy,R,PI*1.02,PI*1.98);cx.lineTo(hx+R,hy-R*.05);cx.lineTo(hx-R,hy-R*.05);cx.closePath();cx.fill();
+    cx.fillStyle='#2a1a1a';for(const s of[-1,1]){cx.beginPath();cx.ellipse(hx+s*R*.36,hy+R*.24,R*.09,R*.14,0,0,7);cx.fill();}
+    cx.strokeStyle='#8a3030';cx.lineWidth=1.8;cx.beginPath();if(pose==='smash')cx.arc(hx,hy+R*.56,R*.14,0,PI);else{cx.moveTo(hx-R*.12,hy+R*.56);cx.lineTo(hx+R*.12,hy+R*.53);}cx.stroke();}
+  cx.strokeStyle=T.c;cx.lineWidth=R*.2;cx.beginPath();cx.arc(hx,hy,R*.98,PI*1.12,PI*1.88);cx.stroke(); // 학교 색 머리띠
+  if(up)drawRight();
+  if(pose==='smash'&&pr<.8){cx.strokeStyle='rgba(255,90,60,.85)';cx.lineWidth=u*.1;cx.beginPath();cx.arc(bx+rs*u*.2,Y(hc+.2),u*1.0,PI*1.15,PI*1.75);cx.stroke();}
+  if(pose==='serve'&&state==='serve'&&p===server){} // 서브 셔틀콕은 drawShuttle 이 왼손 자리에 그린다
+  cx.restore();
+  // 이름표
+  const ty=by-(hc+.62+(up?.5:0))*u,lb=p.human?p.name:'🤖';cx.font=Math.round(u*(p.human?.36:.3))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';const wd=cx.measureText(lb).width+u*.3;
+  cx.fillStyle=p.human?T.d:'rgba(30,25,70,.5)';cx.beginPath();if(cx.roundRect)cx.roundRect(bx-wd/2,ty-u*.22,wd,u*.44,u*.2);else cx.rect(bx-wd/2,ty-u*.22,wd,u*.44);cx.fill();cx.fillStyle='#fff';cx.fillText(lb,bx,ty);
+  // 머리 위 글: 기술 이름(친 직후) 또는 안내
+  let txt='',col='#ffd23f';if(p.labelT>0){txt=p.label;col='#fff';}else if(p.human)txt=hint(p);
+  if(txt){const b=p.labelT>0?(.9-p.labelT)*.5*u:Math.abs(Math.sin(performance.now()/160))*.1*u,fs=Math.round(Math.max(12,u*(p.labelT>0?.46:.32)));
+    cx.font=fs+'px Jua';const w=cx.measureText(txt).width,tx2=clamp(bx,w/2+6,W-w/2-6);cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#2a2350';
+    cx.strokeText(txt,tx2,ty-u*.5-b);cx.fillStyle=col;cx.fillText(txt,tx2,ty-u*.5-b);}}
+// 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
+function hint(p){const m=cfg.inp[p.num],mb=m==='mb',ar=m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽]
+  if(state==='serve'&&p===server)return mb?'▼ 서브! 살짝 = 짧게 · 세게 = 길게':'▼ 서브! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';
+  if(state!=='rally'||p!==resp||!sh.live||sh.lastTeam===p.team||!p.plan)return '';
+  const k=heightKind(p.plan.y,p.plan.x),deep=Math.abs(p.plan.x)>SMASH_ZONE;
+  if(k==='high')return mb?(deep?'▼ 높은 공: 세게 = 클리어 · 살짝 = 드롭':'▼ 높은 공: 세게 = 스매시 · 살짝 = 드롭'):deep?'▼ 높은 공: 치기 = 클리어 · '+ar[0]+' = 드롭':'▼ 높은 공: 치기 = 스매시 · '+ar[0]+' = 드롭';
+  if(k==='mid')return mb?'▼ 세게 = 드라이브 · 살짝 = 푸시':'▼ 치기 = 드라이브 · '+ar[0]+' = 푸시';
+  return mb?'▼ 낮은 공: 세게 = 리프트 · 살짝 = 헤어핀':'▼ 낮은 공: 치기 = 리프트 · '+ar[0]+' = 헤어핀';}
+// 사람 선수의 추천 자리: 바닥에 반투명 발자국 (복식에서 받을 사람이 아닐 때)
+function footprints(){if(state!=='rally')return;for(const p of P){if(!p.human||p===resp||!partnerOf(p))continue;const g=spotFor(p);if(Math.hypot(g.x-p.x,g.z-p.z)<.5)continue;
+  const k=kz(g.x),c=TM[p.team].c;cx.save();cx.globalAlpha=.45+.2*Math.sin(performance.now()/250);cx.fillStyle=c;
+  for(const s of[-1,1]){const fx2=SX(g.x,g.z+s*.12),fy=SY(g.x+(s>0?.08:-.08));cx.beginPath();cx.ellipse(fx2,fy,S*.07*k,S*.13*k*KZ,0,0,7);cx.fill();}
+  cx.font=Math.round(S*.26*k)+'px Jua';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(p.name+' 자리',SX(g.x,g.z),SY(g.x)+S*.32*k);cx.restore();}}
+// 서브 때: 서버가 선 서비스 구역과 넣어야 할 대각선 서비스 구역을 표시
+function serveGuide(){if(state!=='serve'||!server)return;const B=serviceBox(),a=.25+.15*Math.sin(performance.now()/200);
+  quad(gp(B.x0,B.z0),gp(B.x0,B.z1),gp(B.x1,B.z1),gp(B.x1,B.z0),'rgba(255,230,80,'+a+')','#ffd23f',2);
+  const p=server,bx=SX(p.x,p.z),by=SY(p.x,0)-S*kz(p.x)*2.9,b=Math.abs(Math.sin(performance.now()/180))*S*.15; // 서버 위 화살표
+  cx.fillStyle='#ffd23f';cx.strokeStyle='#2a2350';cx.lineWidth=2;cx.beginPath();cx.moveTo(bx,by+b);cx.lineTo(bx-S*.18,by-S*.22+b);cx.lineTo(bx+S*.18,by-S*.22+b);cx.closePath();cx.fill();cx.stroke();}
 function draw(){cx.save();if(shake>0)cx.translate(rnd(-1,1)*shake*30,rnd(-1,1)*shake*30);cx.clearRect(-50,-50,W+100,H+100);scene();
   if(state==='menu'){netDraw();cx.restore();return;}
-  drawShadow();
+  serveGuide();footprints();drawShadow();
   for(const f of fx)if(f.k==='mark')drawFx(f);
-  const far=sh.x>0; // 셔틀콕이 네트 너머(위)에 있으면 네트보다 먼저 그린다
-  if(far){drawTrail();drawShuttle();}netDraw();if(!far){drawTrail();drawShuttle();}
+  // 먼 쪽(위)부터 그린다. 네트는 x=0 자리에
+  const items=P.map(p=>({x:p.x,d:()=>drawP(p)}));items.push({x:sh.x-.001,d:()=>{drawTrail();drawShuttle();}});
+  for(const q of parts)items.push({x:q.x,d:()=>{cx.fillStyle=q.c;cx.fillRect(SX(q.x,q.z)-3,SY(q.x,q.y)-3,6,6);}});
+  items.sort((a,b)=>b.x-a.x);let netDone=false;for(const o of items){if(!netDone&&o.x<0){netDraw();netDone=true;}o.d();}if(!netDone)netDraw();
   for(const f of fx)if(f.k!=='mark')drawFx(f);
-  if(flash>0){cx.fillStyle='rgba(255,40,30,'+(flash*1.2)+')';cx.fillRect(-50,-50,W+100,H+100);} // 스매시 빨간 섬광
-  if(msgT>0&&msg){cx.font=Math.round(Math.min(S*.95,W/12))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=7;
-    cx.globalAlpha=Math.min(1,msgT*3);cx.strokeStyle='#2a2350';cx.strokeText(msg,W/2,SY(0,4.4));cx.fillStyle='#fff';cx.fillText(msg,W/2,SY(0,4.4));cx.globalAlpha=1;}
+  if(flash>0){cx.fillStyle='rgba(255,40,30,'+(flash*1.1)+')';cx.fillRect(-50,-50,W+100,H+100);} // 스매시 빨간 섬광
+  if(msgT>0&&msg){cx.font=Math.round(Math.min(S*.8,W/13))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=7;
+    cx.globalAlpha=Math.min(1,msgT*3);cx.strokeStyle='#2a2350';cx.strokeText(msg,W/2,SY(0,4.6));cx.fillStyle='#fff';cx.fillText(msg,W/2,SY(0,4.6));cx.globalAlpha=1;}
   cx.restore();}

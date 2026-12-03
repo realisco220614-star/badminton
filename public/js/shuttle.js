@@ -1,6 +1,6 @@
 // shuttle.js — 셔틀콕 움직임: 공기 저항 비행, 네트 판정, 시험 비행으로 떨어질 자리 맞추기
 // 셔틀콕은 깃털 때문에 공기 저항이 커서 처음엔 빠르다가 급하게 느려지고, 끝에서는 거의 수직으로 떨어진다.
-const sh={x:0,y:1,z:0,vx:0,vy:0,vz:0,live:false,held:true,land:null,trail:[],lastTeam:-1,shot:null,cord:false,caught:false,top:0,t:0};
+const sh={x:0,y:1,z:0,vx:0,vy:0,vz:0,live:false,held:true,land:null,path:[],trail:[],lastTeam:-1,shot:null,cord:false,caught:false,crossed:false,top:0,t:0};
 
 // 한 걸음: 가속도 = 중력 − k × 속도 × |속도| (속도 방향 반대로 속도² 만큼 브레이크)
 function shStep(o,dt){const v=Math.hypot(o.vx,o.vy,o.vz),d=KD*v;
@@ -38,14 +38,21 @@ function aim(x,y,z,tx,tz,o){let v,r;
     r=simulate(x,y,z,...v);
     const safe=!r.caught&&(r.netY===null||r.netY>NET+(o.margin??.12)); // 네트에 걸리면 넘는 높이가 기록되지 않으니 걸림부터 본다
     if(safe)break;
-    if(o.spd){const k=1+.06;tx=x+(tx-x)*k;tz=z+(tz-z)*k;}} // 스매시가 네트에 걸리면 조금 더 깊게
+    if(o.spd)tx=x+(tx-x)*1.06;} // 세기가 정해진 기술이 네트에 걸리면 조금 더 깊게 (옆 위치는 그대로)
   return {v,land:r};}
 
-// 셔틀콕을 친다: 위치·속도를 정하고 떨어질 자리를 미리 계산해 둔다 (그림자 ✕ 표시, 나중에 컴퓨터 선수가 쓴다)
-function launch(x,y,z,v,team,shot){Object.assign(sh,{x,y,z,vx:v[0],vy:v[1],vz:v[2],live:true,held:false,lastTeam:team,shot,cord:false,caught:false,top:y,t:0});
-  sh.land=simulate(x,y,z,...v);sh.trail=[];}
-function shTick(dt){if(!sh.live)return;shStep(sh,dt);sh.t+=dt;if(sh.y>sh.top)sh.top=sh.y;
+// 앞으로 날아갈 길을 미리 계산해 둔다 (1/60초마다 한 점). 컴퓨터 선수와 도우미가 어디서 받을지 고를 때 쓴다
+function pathFrom(o,t0){const q={x:o.x,y:o.y,z:o.z,vx:o.vx,vy:o.vy,vz:o.vz,caught:o.caught,cord:o.cord},pts=[];let t=0,i=0;
+  while(q.y>0&&t<8){shStep(q,DT);t+=DT;if(++i%4===0||q.y<=0)pts.push({t:t+(t0||0),x:q.x,y:Math.max(0,q.y),z:q.z});}
+  return pts;}
+// 셔틀콕을 친다: 위치·속도를 정하고 떨어질 자리와 날아갈 길을 미리 계산해 둔다 (그림자 ✕ 표시, 컴퓨터 선수)
+function launch(x,y,z,v,team,shot){Object.assign(sh,{x,y,z,vx:v[0],vy:v[1],vz:v[2],live:true,held:false,lastTeam:team,shot,cord:false,caught:false,crossed:false,top:y,t:0});
+  sh.land=simulate(x,y,z,...v);sh.path=pathFrom(sh);sh.trail=[];}
+// 한 걸음 움직이고, 무슨 일이 있었는지 돌려준다: 'land' 바닥에 떨어짐 · 'cord' 네트 윗선 맞음 · 'cross' 네트를 넘어감
+function shTick(dt){if(!sh.live)return;const px=sh.x,cord=sh.cord;shStep(sh,dt);sh.t+=dt;if(sh.y>sh.top)sh.top=sh.y;
   sh.trail.push([sh.x,sh.y,sh.z]);if(sh.trail.length>40)sh.trail.shift();
-  if(sh.y<=0){sh.y=0;sh.live=false;return 'land';}}
+  if(sh.y<=0){sh.y=0;sh.live=false;return 'land';}
+  if(sh.cord&&!cord){sh.land=simulate(sh.x,sh.y,sh.z,sh.vx,sh.vy,sh.vz);sh.path=pathFrom(sh,sh.t);return 'cord';}
+  if(px*sh.x<0&&!sh.caught){sh.crossed=true;return 'cross';}}
 // 떨어진 자리가 코트 안인지 (단식은 단식 옆선, 끝선은 둘 다 바깥 끝선)
 const inCourt=(x,z)=>Math.abs(x)<=CT+.02&&Math.abs(z)<=(cfg.kind==='single'?CW_S:CW_D)+.02;

@@ -10,10 +10,8 @@
 <button id="pauseBtn" class="hide">⏸</button>
 <div id="touch" class="hide">
   <div id="joy"></div><div id="joyB"><div id="joyK"></div></div>
-  <button class="tb" id="tJ"><b>⬆</b>점프</button><button class="tb" id="tH"><b>🏸</b>치기</button>
+  <button class="tb" id="tH"><b>🏸</b>치기</button>
 </div>
-
-<div id="demo" class="hide"><div class="dtitle">🧪 2단계 시험: 셔틀콕 비행 <span id="demoInfo"></span></div><div class="dbtns" id="demoBtns"></div></div>
 
 <div id="menu" class="ov"><div class="card">
   <h1>블록 배드민턴</h1>
@@ -28,16 +26,16 @@
   <div class="row"><span class="lab">점수</span><span class="seg" id="goalSeg"></span><span class="lab">듀스</span><span class="seg" id="deuceSeg"></span></div>
   <div class="row"><span class="lab">컴퓨터</span><span class="seg" id="lvSeg"></span><span class="lab">도우미</span><span class="seg" id="asSeg"></span></div>
   <div id="plist"></div>
-  <div class="keys"><b>1P 방향키·터치</b> 이동 · <b>[</b> 치기 · <b>]</b> 점프 &nbsp;|&nbsp; <b>2P WASD</b> 이동 · <b>스페이스</b> 치기 · <b>V</b> 점프<br>
-    <b>🎮</b> 기울여 이동 · <b>B·휘두르기</b> 치기 · <b>A·로고</b> 점프</div>
+  <div class="keys">버튼은 <b>치기 하나</b>! 기술은 셔틀콕 높이와 방향으로 바뀌어요.<br><b>1P 방향키·터치</b> 이동 · <b>[</b> 또는 <b>엔터</b> 치기 &nbsp;|&nbsp; <b>2P WASD</b> 이동 · <b>스페이스</b> 치기<br>
+    <b>🎮</b> 기울여 이동(앞 = 네트 쪽) · <b>휘두르기</b>(살짝·세게) 또는 <b>A·B</b> 치기</div>
   <div id="note"></div>
-  <button class="big" id="startBtn">▶ 셔틀콕 시험 비행 (2단계)</button>
+  <button class="big" id="startBtn">▶ 경기 시작</button>
   <details><summary>경기 방법 · 기술 이름</summary>
-    <b>치기 버튼 하나로</b> 셔틀콕을 치는 높이와 누르는 방향에 따라 기술이 바뀌어요.<br>
-    <b>머리 위</b>: 그냥 치기 = 🚀 클리어(높고 깊게) · 네트 쪽 + 치기 = 🪶 드롭 · 점프해서 치기 = 💥 스매시<br>
+    <b>치기 버튼 하나로</b> 셔틀콕을 치는 높이와 누르는 방향에 따라 기술이 바뀌어요. 셔틀콕이 손에 닿을 때 누르면 돼요(발밑 노란 고리 = 지금!).<br>
+    <b>머리 위</b>: 그냥 치기 = 💥 스매시(코트 앞·가운데, 자동 점프) / 🚀 클리어(코트 뒤) · 뒤쪽 + 치기 = 클리어 · 네트 쪽 + 치기 = 🪶 드롭<br>
     <b>어깨~허리</b>: 그냥 치기 = ⚡ 드라이브(빠르고 낮게) · 네트 쪽 + 치기 = 푸시<br>
     <b>허리 아래</b>: 그냥 치기 = ⬆ 리프트(높이 올리기) · 네트 쪽 + 치기 = 🌙 헤어핀(네트를 살짝 넘기기)<br>
-    ← → 를 같이 누르면 그쪽 옆줄 쪽으로 보내요. <b>서브</b>: 치기 = 짧은 서브, 뒤쪽 + 치기 = 롱 서브.<br>
+    ← → 를 같이 누르면 그쪽 옆줄 쪽으로 보내요. 네트 쪽은 아래 팀 ↑, 위 팀 ↓.<br><b>서브</b>: 치기 = 짧은 서브, 뒤쪽 + 치기 = 롱 서브. 서버 점수가 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 넣어요(노란 칸).<br><b>규칙</b>: 번갈아 한 번씩 쳐요(같은 편이 두 번 치면 반칙). 코트 안에 떨어지면 그쪽 실점, 밖이면 친 쪽 실점, 네트에 걸리면 친 쪽 실점.<br><b>도우미</b>를 켜면 손을 떼고 있을 때 셔틀콕 쪽·추천 자리(발자국)로 저절로 움직여요.<br>
     <b>마이크로비트 라켓</b>: 라켓처럼 휘둘러 쳐요. 살짝 휘두르면 드롭·헤어핀, 세게 휘두르면 클리어·스매시! 컴퓨터·안드로이드는 크롬, 아이폰·아이패드는 Bluefy 앱.
   </details>
 </div></div>
@@ -53,6 +51,9 @@
 </div></div>
 <script src="js/config.js"></script>
 <script src="js/shuttle.js"></script>
+<script src="js/shots.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/ai.js"></script>
 <script src="js/input.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/render.js"></script>

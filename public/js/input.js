@@ -1,22 +1,22 @@
 // input.js — 키보드, 터치 조이스틱, 마이크로비트 (블록 비치발리볼과 같은 조작·같은 마이크로비트 형식)
-// 마이크로비트 라켓 모드(휘두르는 세기로 기술 바꾸기)는 3단계에서 넣는다
+// 버튼은 '치기' 하나뿐. 마이크로비트는 A·B·로고·휘두르기 모두 치기이고, 휘두른 세기(mg)를 기억해 기술을 바꾼다 (살짝 = 드롭·헤어핀, 세게 = 클리어·스매시)
 // ---------- 사람 입력 (화면 기준: ↑ = 화면 위쪽) ----------
 const keys={},joy={x:0,y:0,on:false,id:null,cx:0,cy:0};
 const humanBy=n=>P.find(p=>p.human&&p.num===n);
 function humanMove(p){const m=cfg.inp[p.num];let up=0,rt=0;
   if(m==='arrows'){rt=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);up=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);if(joy.on){rt=joy.x;up=-joy.y;}}
   else if(m==='wasd'){rt=(keys.KeyD?1:0)-(keys.KeyA?1:0);up=(keys.KeyW?1:0)-(keys.KeyS?1:0);}
-  else{const c=MB[p.num];if(c&&c.on){rt=c.tx;up=-c.ty*(cfg.flip[p.num]?-1:1);}}
+  else{const c=MB[p.num];if(c&&c.on){rt=c.tx;up=-c.ty*(cfg.flip[p.num]?-1:1)*(p.team?-1:1);}} // 마이크로비트: 앞으로 기울이면 네트 쪽 (위 팀은 화면 아래가 네트)
   const l=Math.hypot(up,rt);return l>1?[up/l,rt/l]:[up,rt];} // [x 방향, z 방향]
 function press(m,what){for(const p of P)if(p.human&&cfg.inp[p.num]===m)p.want[what]=true;}
-const KEYMAP={BracketLeft:['arrows','hit'],BracketRight:['arrows','jump'],Space:['wasd','hit'],KeyV:['wasd','jump']}; // 1P: 방향키 + [ 치기 ] 점프 · 2P: WASD + 스페이스 치기 V 점프
+const KEYMAP={BracketLeft:['arrows','hit'],BracketRight:['arrows','hit'],Enter:['arrows','hit'],Space:['wasd','hit'],KeyV:['wasd','hit']}; // 1P: 방향키 + [ (또는 ]·엔터) 치기 · 2P: WASD + 스페이스(또는 V) 치기
 addEventListener('keydown',e=>{const playing=state==='serve'||state==='rally'||state==='point';if(playing&&(/^Arrow/.test(e.code)||e.code==='Space'))e.preventDefault();
   if(e.repeat)return;keys[e.code]=true;const k=KEYMAP[e.code];if(k)press(k[0],k[1]);if(e.code==='Escape'&&playing)pause('');});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 const tbind=(id,what)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('down');press('arrows',what);});
   for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>b.classList.remove('down'));};
-tbind('tH','hit');tbind('tJ','jump');
+tbind('tH','hit');
 const jz=$('joy'),jb=$('joyB'),jk=$('joyK'),JR=50;
 function joyHome(){jb.style.left='22px';jb.style.top=(innerHeight-150)+'px';jk.style.transform='';}
 jz.addEventListener('pointerdown',e=>{e.preventDefault();if(joy.on)return;joy.on=true;joy.id=e.pointerId;joy.cx=e.clientX;joy.cy=e.clientY;jb.style.left=(e.clientX-58)+'px';jb.style.top=(e.clientY-58)+'px';try{jz.setPointerCapture(e.pointerId);}catch(_){}});
@@ -31,7 +31,7 @@ const note=t=>{$('note').textContent=t||'';};
 const playing=()=>state==='serve'||state==='rally'||state==='point';
 async function mbConnect(n){const old=MB[n];if(old&&old.on){old.manual=true;try{old.dev.gatt.disconnect();}catch(_){}return;}
   if(!navigator.bluetooth){note('이 브라우저는 블루투스 연결이 안 돼요. 컴퓨터·안드로이드는 크롬, 아이폰·아이패드는 Bluefy 앱으로 열어 주세요.');return;}
-  const c={on:false,busy:true,tx:0,ty:0,a:0,b:0,s:0,swT:0,buf:'',dev:null,hitT:0,jumpT:0};MB[n]=c;renderPlayers();note('');
+  const c={on:false,busy:true,tx:0,ty:0,a:0,b:0,s:0,swT:0,sw:null,buf:'',dev:null,hitT:0};MB[n]=c;renderPlayers();note('');
   try{const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'BBC micro:bit'}],optionalServices:[UART]});c.dev=dev;
     dev.addEventListener('gattserverdisconnected',()=>{c.on=false;c.tx=c.ty=0;renderPlayers();
       if(playing()&&!c.manual)pause(n+'P 마이크로비트 연결이 끊겼어요. 아래 버튼으로 다시 연결해 주세요.');c.manual=false;});
@@ -57,12 +57,13 @@ function pauseMB(){const el=$('pauseMB');el.innerHTML='';if(state==='menu'||!P.l
 function mbData(n,s){const c=MB[n];c.buf+=s;let k;const dz=v=>{v=clamp(v/450,-1,1);return Math.abs(v)<.2?0:v;};
   while((k=c.buf.indexOf('\n'))>=0){const v=c.buf.slice(0,k).trim().split(',').map(Number);c.buf=c.buf.slice(k+1);if(v.length<5||v.some(isNaN))continue;
     c.tx=dz(v[0]);c.ty=dz(v[1]);const p=humanBy(n),me=p&&cfg.inp[n]==='mb',now=performance.now();
-    if(me){if(v[2]&&!c.a)p.want.jump=true;if(v[3]&&!c.b)p.want.hit=true;if(v[4]===1&&c.s!==1)p.want.jump=true;
-      if(v[4]>1900&&c.s<1500&&now-c.swT>350){c.swT=now;p.want.hit=true;}}
-    if(v[2]&&!c.a||v[4]===1&&c.s!==1)c.jumpT=now;if(v[3]&&!c.b||v[4]>1900&&c.s<1500)c.hitT=now;
+    const btn=v[2]&&!c.a||v[3]&&!c.b||v[4]===1&&c.s!==1,swing=v[4]>1900&&c.s<1500&&now-c.swT>350;
+    if(swing){c.swT=now;c.sw={t:now,peak:v[4]};}else if(c.sw&&now-c.sw.t<250&&v[4]>c.sw.peak)c.sw.peak=v[4]; // 휘두르는 동안 가장 센 값
+    if(me&&(btn||swing)){p.want.hit=true;p.want.swing=swing?c.sw:null;} // 버튼은 세기 없음(보통 치기)
+    if(btn||swing)c.hitT=now;
     c.a=v[2];c.b=v[3];c.s=v[4];}
   if(c.buf.length>200)c.buf='';mbLive(n);}
 // 시작 화면의 연결 확인: 기울인 방향(앞뒤 반대 적용)과 치기·점프가 들어오는지 보여 준다
 function mbLive(n){const el=$('mbLive'+n),c=MB[n];if(!el||!c)return;const now=performance.now(),up=-c.ty*(cfg.flip[n]?-1:1),rt=c.tx;
   const dir=Math.abs(up)<.05&&Math.abs(rt)<.05?'●':Math.abs(up)>Math.abs(rt)?(up>0?'⬆':'⬇'):(rt>0?'➡':'⬅');
-  el.textContent=dir+(now-c.hitT<400?' 치기!':'')+(now-c.jumpT<400?' 점프!':'');}
+  el.textContent=dir+(now-c.hitT<400?(c.sw&&now-c.sw.t<400?(c.sw.peak>=2600?' 세게!':' 살짝!'):' 치기!'):'');}

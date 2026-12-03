@@ -52,17 +52,10 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 #joyK{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #b6a8ff}
 .tb{position:fixed;border-radius:50%;border:0;font:inherit;color:#fff;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;pointer-events:auto;opacity:.93}
 .tb b{font-size:30px;line-height:1}
-#tH{right:14px;bottom:14px;width:104px;height:104px;background:#ff5a3c;box-shadow:0 5px 0 #b8331c}
+#tH{right:18px;bottom:18px;width:118px;height:118px;background:#ff5a3c;box-shadow:0 5px 0 #b8331c}
 #tJ{right:128px;bottom:22px;width:82px;height:82px;background:#3d8bff;box-shadow:0 5px 0 #2459b8}
 .tb.down{transform:scale(.92)}
 @media (max-width:620px){.teams{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
-@media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:84px;height:84px}#tJ{width:68px;height:68px;right:108px}}
+@media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tJ{width:68px;height:68px;right:108px}}
 .sch img.emb{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:4px;object-fit:contain}
 .mblive{min-width:70px;text-align:left;font-size:18px;color:#2a2350}
-/* 2단계 시험 패널: 기술 버튼 */
-#demo{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(720px,calc(100vw - 16px));z-index:4;background:rgba(30,25,70,.82);color:#fff;border-radius:16px;padding:6px 8px;text-align:center}
-.dtitle{font-size:14px;opacity:.9;margin-bottom:4px}#demoInfo{color:#ffd23f;margin-left:6px}
-.dbtns{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
-.dbtns button{font:inherit;font-size:15px;border:0;border-radius:11px;padding:6px 10px;min-height:36px;background:#fffaf0;color:#2a2350;cursor:pointer}
-.dbtns button:active{transform:translateY(2px)}
-.dbtns button.auto{background:#4a4470;color:#fff}.dbtns button.auto.on{background:#1f8a4c}
