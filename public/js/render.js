@@ -9,7 +9,8 @@ const gp=(x,z,h)=>[SX(x,z),SY(x,h||0)];
 function quad(a,b,c2,d,fill,stroke,lw){cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.lineTo(...c2);cx.lineTo(...d);cx.closePath();if(fill){cx.fillStyle=fill;cx.fill();}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=lw||2;cx.stroke();}}
 const WALL=CT+2.1; // 체육관 벽(관중석 아래)이 있는 자리
 // 화면 맞추기: 코트 전체 + 위쪽 관중석 + 양옆 깃발이 잘리지 않게. 아래는 터치 버튼·시험 패널 자리를 비운다
-function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+function resize(){W=innerWidth;H=innerHeight;let d=Math.min(2,devicePixelRatio||1);if(W*H*d*d>2.4e6)d=Math.max(1,Math.floor(Math.sqrt(2.4e6/(W*H))*2)/2); // 고해상도 화면: 픽셀 수를 약 240만 개까지만(0.5 단위로) — 렉 줄이기
+  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
   const top=state==='menu'?18:58,bot=touchOn?(W<H?150:20):18;
   const head=2.4,foot=1.1,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위): 먼 끝선 위 선수 머리·이름표, 가까운 끝선 뒤 선수 발
   S=Math.min(W/8.6,(H-top-bot)/h);CX=W/2;CY=top+(CT*KZ+head)*S+Math.max(0,(H-top-bot-h*S)/2);joyHome();}
@@ -37,7 +38,14 @@ function gymImg(T,wy){const im=IMG.gym,h=Math.max(wy+S*.08,Math.min(wy*1.35,W/3)
       cx.fillStyle=T[t].d;cx.strokeStyle='#1a1a2a';cx.lineWidth=Math.max(1,ww*.04);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+ww,y);cx.lineTo(x+ww,y+hh*.8);cx.lineTo(x+ww/2,y+hh);cx.lineTo(x,y+hh*.8);cx.closePath();cx.fill();cx.stroke();
       if(imgOk(em)){const ew=ww*.86;cx.drawImage(IMG[em],x+ww*.07,y+hh*.08,ew,ew*1.09);}});}
   cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(0,wy+S*.08,W,S*.1);}
-function scene(){const T=teamsNow(),wy=SY(WALL);
+// 배경(체육관·나무 바닥·코트·선·학교 마크)은 움직이지 않으니 한 번만 그려 두고 매 프레임 한 장으로 붙인다
+// 화면 크기·학교·그림 불러오기가 바뀔 때만 다시 그린다 (매 프레임 화면 전체를 여러 번 칠하던 것이 렉의 원인)
+const BG=document.createElement('canvas');let BGkey='';
+function scene(){const T=teamsNow(),key=[cv.width,cv.height,S,CX,CY,T.map(t=>t.c+t.d+t.s.n).join(),Object.keys(IMG).filter(imgOk).length,document.fonts?document.fonts.status:''].join('|');
+  if(key!==BGkey){BGkey=key;BG.width=cv.width;BG.height=cv.height;const real=cx,b=BG.getContext('2d');b.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+    for(const k in pats)delete pats[k];cx=b;try{sceneDraw(T);}finally{cx=real;}for(const k in pats)delete pats[k];}
+  cx.drawImage(BG,0,0,W,H);}
+function sceneDraw(T){const wy=SY(WALL);
   if(imgOk('wood')){cx.fillStyle=pat('wood',S*4/512,CX);cx.fillRect(0,0,W,H);} // 나무 마루 (그림)
   else{cx.fillStyle='#c98f52';cx.fillRect(0,0,W,H); // 나무 마루
   cx.strokeStyle='rgba(90,50,20,.18)';cx.lineWidth=1;for(let z=-9;z<=9;z+=.45){cx.beginPath();cx.moveTo(...gp(WALL,z));cx.lineTo(...gp(-CT-6,z));cx.stroke();} // 마루 판자 줄
@@ -229,7 +237,8 @@ function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){const [key,flip]=sprPick(p
   if(fam==='smash'&&ph>.6&&ph<1.5){cx.strokeStyle='rgba(255,90,60,'+(.8*(1.5-ph))+')';cx.lineWidth=u*.1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by-1.9*u,u*1.1,Math.PI*1.15,Math.PI*1.85);cx.stroke();}}
 
 // 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
-function hint(p){const m=cfg.inp[p.num],mb=m==='mb',ar=m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽]
+function hint(p){const m=cfg.inp[p.num],mb=m==='mb',tc=touchOn&&m==='arrows',ar=tc?['짧게','']:m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽] (화면 버튼이면 '짧게' 버튼)
+  if(state==='serve'&&p===server&&tc)return '▼ 서브(허리 아래)! 짧게 = 짧은 서브 · 치기 = 롱 서브';
   if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';
   if(state==='serve'&&p===receiver)return '▼ 받을 준비! 서브가 오면 쳐요';
   if(state==='rally'&&sh.serve&&receiver&&p!==receiver&&p.team===receiver.team)return '✋ 서브는 '+receiver.name+'가 받아요';

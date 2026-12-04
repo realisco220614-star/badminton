@@ -32,6 +32,9 @@ function renderPlayers(){const el=$('plist');el.innerHTML='';let n=0;const hs=HU
     el.appendChild(row);}
   const ai=SEATS[cfg.kind].length-hs.length;if(ai){const d=document.createElement('div');d.className='sub';d.style.margin='0';d.textContent='나머지 '+ai+'자리는 🤖 컴퓨터가 맡아요';el.appendChild(d);}}
 renderSchools();renderPlayers();
+{const b=$('startBtn'),t0=performance.now(),lab=b.textContent;const tick=()=>{const [n,all]=assetProgress();
+  if(n>=all||performance.now()-t0>15000){b.disabled=false;b.textContent=lab;return;}
+  b.disabled=true;b.textContent='그림 불러오는 중 '+Math.round(n/all*100)+'%';setTimeout(tick,150);};tick();} // 선수 그림을 다 받기 전에 시작하면 예전 그림으로 보였다
 $('startBtn').onclick=()=>{const need=[];let n=0;for(const s of HUMANS[cfg.kind][cfg.mode]){n++;if(cfg.inp[n]==='mb'&&!(MB[n]&&MB[n].on))need.push(n+'P');}
   if(need.length){note(need.join(', ')+' 마이크로비트를 먼저 연결하거나 키보드로 바꿔 주세요.');return;}
   note('');startMatch();};

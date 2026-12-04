@@ -3,7 +3,7 @@
 let shake=0,flash=0,msg='',msgT=0;const fx=[];
 const say=(t,s)=>{msg=t;msgT=s;};
 // 사람 서버: 뒤쪽 방향키를 누르고 있거나, 마이크로비트를 세게 휘두르면 롱 서브
-const srvLongOf=p=>{const i=p.intent||{};return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);};
+const srvLongOf=p=>{const i=p.intent||{};if(i.short)return false;if(i.long)return true;return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);}; // 화면 버튼: 짧게 = 짧은 서브, 치기 = 롱 서브
 function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(p.human){[mx,mz]=humanMove(p);p.fwd=mx*-p.side>.5;p.back=mx*-p.side<-.5;p.rt=mz;} // 네트 쪽·뒤쪽·옆줄 쪽 (치기 방향)
   // 목표로 걷기. 셔틀콕 받을 자리(rcv)는 정확히, 그냥 서 있을 자리는 가까우면 멈춰 기다린다
@@ -22,7 +22,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(Math.abs(p.vzs)>.7&&Math.sign(p.vzs)!==p.face&&p.runHold<=0){p.face=Math.sign(p.vzs);p.runHold=.25;}
   p.x=p.side*clamp(p.x*p.side,.3,CT+1.3);p.z=clamp(p.z,-CW_D-1,CW_D+1);
   const w=p.want;p.want={};
-  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw};
+  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw,short:!!w.short,long:!!w.long};
     const tE=highWait(p);if(tE>0)p.act=Math.max(HIT_WIN,tE+.12);} // 높은 공(클리어·리프트)은 일찍 눌러도 손이 닿는 순간 바로 친다
   // 서브
   // 서브: 치기를 누르면(컴퓨터는 잠깐 뒤) 셔틀콕을 손에서 놓고, 떨어지는 셔틀콕을 허리 아래에서 언더핸드로 친다
@@ -32,6 +32,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   // 치기
   if(state==='rally'&&sh.live){
     if(p.human){if(p.act>0&&canReach(p)){const i=p.intent||{},sw=i.sw,o={fwd:p.fwd||i.fwd,back:p.back||i.back,rt:p.rt||i.rt};
+        if(i.short){o.fwd=true;o.back=false;}else if(i.long){o.fwd=false;o.back=false;} // 화면 버튼: 짧게 = 네트 쪽 + 치기, 치기 = 조이스틱 방향과 상관없이 그냥 치기
         if(sw){const soft=sw.peak<2600;o.fwd=soft;if(!soft)o.back=false;} // 마이크로비트: 살짝 = 네트 쪽 기술, 세게 = 센 기술
         p.act=0;if(sh.lastTeam===p.team&&!sh.crossed)lab(p,'✋ 짝꿍이 쳤어요');
         else if(sh.serve&&receiver&&p!==receiver){lab(p,'✋ 리시버만!');point(1-p.team,'서브는 리시버만 받을 수 있어요!');}
@@ -54,6 +55,6 @@ function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math
 let last=performance.now(),acc=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!paused&&(state==='serve'||state==='rally'||state==='point')){acc+=dt;while(acc>=DT){step(DT);acc-=DT;}}else acc=0;
-  draw();requestAnimationFrame(loop);}
+  if(state!=='menu')pretint();draw();requestAnimationFrame(loop);}
 window.__bd={get state(){return state},get score(){return score},get P(){return P},sh,step,startMatch,cfg,get resp(){return resp}};
 resize();requestAnimationFrame(loop);

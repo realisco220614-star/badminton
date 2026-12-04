@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8">
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="v" content="20261204d"><!-- 새 버전을 올릴 때 이 값과 아래 ?v= 를 바꿔 브라우저가 옛 파일을 쓰지 않게 한다 -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>블록 배드민턴</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
@@ -58,10 +60,12 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 .tb{position:fixed;border-radius:50%;border:0;font:inherit;color:#fff;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;pointer-events:auto;opacity:.93}
 .tb b{font-size:30px;line-height:1}
 #tH{right:18px;bottom:18px;width:118px;height:118px;background:#ff5a3c;box-shadow:0 5px 0 #b8331c}
+#tS{right:146px;bottom:34px;width:88px;height:88px;background:#3c8cff;box-shadow:0 5px 0 #1f56b0}#tS b{font-size:24px}
+@media (max-width:400px){#tH{width:100px;height:100px;right:12px;bottom:14px}#tS{width:74px;height:74px;right:120px;bottom:22px}#tS b{font-size:20px}} /* 좁은 휴대폰: 짧게 버튼이 조이스틱과 겹치지 않게 */
 #tJ{right:128px;bottom:22px;width:82px;height:82px;background:#3d8bff;box-shadow:0 5px 0 #2459b8}
 .tb.down{transform:scale(.92)}
 @media (max-width:620px){.teams{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
-@media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tJ{width:68px;height:68px;right:108px}}
+@media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tS{width:72px;height:72px;right:124px;bottom:26px}#tJ{width:68px;height:68px;right:108px}}
 .sch img.emb{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:4px;object-fit:contain}
 .mblive{min-width:70px;text-align:left;font-size:18px;color:#2a2350}
 
@@ -78,6 +82,7 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 <button id="pauseBtn" class="hide">⏸</button>
 <div id="touch" class="hide">
   <div id="joy"></div><div id="joyB"><div id="joyK"></div></div>
+  <button class="tb" id="tS"><b>🪶</b>짧게</button>
   <button class="tb" id="tH"><b>🏸</b>치기</button>
 </div>
 
@@ -94,12 +99,12 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
   <div class="row"><span class="lab">점수</span><span class="seg" id="goalSeg"></span><span class="lab">듀스</span><span class="seg" id="deuceSeg"></span></div>
   <div class="row"><span class="lab">컴퓨터</span><span class="seg" id="lvSeg"></span><span class="lab">도우미</span><span class="seg" id="asSeg"></span></div>
   <div id="plist"></div>
-  <div class="keys">버튼은 <b>치기 하나</b>! 기술은 셔틀콕 높이와 방향으로 바뀌어요.<br><b>1P 방향키·터치</b> 이동 · <b>[</b> 또는 <b>엔터</b> 치기 &nbsp;|&nbsp; <b>2P WASD</b> 이동 · <b>스페이스</b> 치기<br>
+  <div class="keys">키보드는 <b>치기 하나</b>! 기술은 셔틀콕 높이와 방향으로 바뀌어요. 화면 버튼은 <b>치기</b>(그냥 치기 · 롱 서브)와 <b>짧게</b>(드롭·푸시·헤어핀 · 짧은 서브) 두 개예요.<br><b>1P 방향키·터치</b> 이동 · <b>[</b> 또는 <b>엔터</b> 치기 &nbsp;|&nbsp; <b>2P WASD</b> 이동 · <b>스페이스</b> 치기<br>
     <b>🎮</b> 기울여 이동(앞 = 네트 쪽) · <b>휘두르기</b>(살짝·세게) 또는 <b>A·B</b> 치기</div>
   <div id="note"></div>
   <button class="big" id="startBtn">▶ 경기 시작</button>
   <details><summary>경기 방법 · 기술 이름</summary>
-    <b>치기 버튼 하나로</b> 셔틀콕을 치는 높이와 누르는 방향에 따라 기술이 바뀌어요. 셔틀콕이 손에 닿을 때 누르면 돼요(발밑 노란 고리 = 지금!).<br>
+    <b>치기 버튼 하나로</b> 셔틀콕을 치는 높이와 누르는 방향에 따라 기술이 바뀌어요. (휴대폰·태블릿 화면 버튼: <b>치기</b> = 그냥 치기, <b>짧게</b> = 네트 쪽 + 치기와 같아요. 서브는 치기 = 롱, 짧게 = 짧은 서브) 셔틀콕이 손에 닿을 때 누르면 돼요(발밑 노란 고리 = 지금!).<br>
     <b>머리 위</b>: 그냥 치기 = 💥 스매시(코트 앞·가운데, 자동 점프) / 🚀 클리어(코트 뒤) · 뒤쪽 + 치기 = 클리어 · 네트 쪽 + 치기 = 🪶 드롭<br>
     <b>어깨~허리</b>: 그냥 치기 = ⚡ 드라이브(빠르고 낮게) · 네트 쪽 + 치기 = 푸시<br>
     <b>허리 아래</b>: 그냥 치기 = ⬆ 리프트(높이 올리기) · 네트 쪽 + 치기 = 🌙 헤어핀(네트를 살짝 넘기기)<br>
@@ -182,13 +187,16 @@ const SPR_REF=240,SPR={"smash_B0":[123,172,47.5],"smash_B1":[106,249,31.3],"smas
 </script>
 <script>// assets.js — 그림 파일 불러오기 (public/img). 아직 안 불러졌거나 없으면 코드로 그린 그림을 쓴다
 // 한 파일로 묶은 버전은 window.ASSET_SRC 에 그림이 data: 주소로 들어 있다
+const AV=((document.querySelector('meta[name=v]')||{}).content||''),vq=AV?'?v='+AV:''; // 판 번호: 옛 그림이 캐시에 남아 섞이지 않게
 const IMG={};
 for(const n of['logo','emblem0','emblem1','emblem2','emblem3','gym','wood','mat','net','shuttle','fx_burst','fx_dust','fx_impact','fx_lines'])
-  {const i=new Image();i.src=(window.ASSET_SRC&&ASSET_SRC[n])||'img/'+n+'.webp';IMG[n]=i;}
+  {const i=new Image();i.src=(window.ASSET_SRC&&ASSET_SRC[n])||'img/'+n+'.webp'+vq;IMG[n]=i;}
 const imgOk=n=>{const i=IMG[n];return i&&i.complete&&i.naturalWidth>0;};
 const emblemSrc=i=>IMG['emblem'+i].src;
 // 선수 그림(img/p): 번개고 노랑·남색으로 그려져 있어 다른 학교는 상의·머리띠(노랑)·반바지(남색)만 학교 색으로 바꿔 쓴다
-const SPI={};for(const k in SPR){const i=new Image();i.src=(window.ASSET_SRC&&ASSET_SRC['p/'+k])||'img/p/'+k+'.webp';SPI[k]=i;}
+const SPI={};for(const k in SPR){const i=new Image();i.src=(window.ASSET_SRC&&ASSET_SRC['p/'+k])||'img/p/'+k+'.webp'+vq;SPI[k]=i;}
+// 불러온 그림 수 / 전체 (시작 화면에서 다 받을 때까지 기다린다)
+const assetProgress=()=>{const all=[...Object.values(IMG),...Object.values(SPI)];return [all.filter(i=>i.complete).length,all.length];};
 let sprAll=false;const sprReady=()=>sprAll||(sprAll=Object.keys(SPI).every(k=>SPI[k].complete&&SPI[k].naturalWidth>0));
 const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),TINT={};
 function sprTint(k,c,d){const i=SPI[k];if(c.toLowerCase()==='#ffb400'&&d.toLowerCase()==='#1f2a5a')return i;const ck=k+c+d;if(TINT[ck])return TINT[ck];
@@ -366,12 +374,15 @@ function startMatch(){makePlayers();score=[0,0];serveTeam=0;lastServer=null;$('s
   for(const t of[0,1]){$('n'+t).innerHTML='<img class="hudem" alt="">';$('n'+t).firstChild.src=emblemSrc(SCH.indexOf(TM[t].s));$('n'+t).append(TM[t].s.n);$('s'+t).style.background=TM[t].c;}
   ['menu','endOv','pauseOv'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.remove('hide');$('pauseBtn').classList.remove('hide');
   paused=false;fx.length=0;parts.length=0;audio();
-  if(sprReady())for(const k in SPR)for(const t of TM)sprTint(k,t.c,t.d); // 학교 색 선수 그림을 미리 만들어 둔다 (경기 중 멈칫 없게)
+  pretint(); // 학교 색 선수 그림을 미리 만들어 둔다 (경기 중 멈칫 없게)
   newServe();touchUI();resize();}
 function endMatch(){state='end';const w=score[0]>score[1]?0:1;for(const p of P){p.emo=p.team===w?0:1;p.emoT=1e9;}const hs=P.filter(p=>p.human&&p.team===w);
   $('endTitle').textContent=TM[w].s.e+' '+TM[w].s.n+' 우승!';$('endTitle').style.color=TM[w].c;
   $('endSub').textContent=score[0]+' : '+score[1]+(hs.length?' · '+hs.map(p=>p.name).join(', ')+' 최고!':' · 다음엔 이길 수 있어요!');
   $('endOv').classList.remove('hide');touchUI();}
+
+// 학교 색 선수 그림 미리 만들기: 그림이 아직 안 받아졌으면 다 받아진 뒤 main.js 가 다시 부른다
+let tinted='';function pretint(){if(!sprReady()||!TM.length)return;const key=TM.map(t=>t.c+t.d).join();if(tinted===key)return;tinted=key;for(const k in SPR)for(const t of TM)sprTint(k,t.c,t.d);}
 </script>
 <script>// ai.js — 누가 받을지, 어디서 받을지, 복식 자리 잡기, 컴퓨터 선수의 기술 고르기
 // 컴퓨터는 그냥 놓치는 실수는 거의 없고, 센 스매시·날카로운 드롭은 가끔 못 받는다. 코트 밖으로 나갈 셔틀콕은 받지 않는다.
@@ -434,7 +445,7 @@ function humanMove(p){const m=cfg.inp[p.num];let up=0,rt=0;
   else if(m==='wasd'){rt=(keys.KeyD?1:0)-(keys.KeyA?1:0);up=(keys.KeyW?1:0)-(keys.KeyS?1:0);}
   else{const c=MB[p.num];if(c&&c.on){rt=c.tx;up=-c.ty*(cfg.flip[p.num]?-1:1)*(p.team?-1:1);}} // 마이크로비트: 앞으로 기울이면 네트 쪽 (위 팀은 화면 아래가 네트)
   const l=Math.hypot(up,rt);return l>1?[up/l,rt/l]:[up,rt];} // [x 방향, z 방향]
-function press(m,what){for(const p of P)if(p.human&&cfg.inp[p.num]===m)p.want[what]=true;}
+function press(m,what){for(const p of P)if(p.human&&cfg.inp[p.num]===m){p.want.hit=true;if(what!=='hit')p.want[what]=true;}} // what: hit(키보드) · short(짧게 버튼 = 네트 쪽 + 치기) · long(치기 버튼 = 그냥 치기)
 const KEYMAP={BracketLeft:['arrows','hit'],BracketRight:['arrows','hit'],Enter:['arrows','hit'],Space:['wasd','hit'],KeyV:['wasd','hit']}; // 1P: 방향키 + [ (또는 ]·엔터) 치기 · 2P: WASD + 스페이스(또는 V) 치기
 addEventListener('keydown',e=>{const playing=state==='serve'||state==='rally'||state==='point';if(playing&&(/^Arrow/.test(e.code)||e.code==='Space'))e.preventDefault();
   if(e.repeat)return;keys[e.code]=true;const k=KEYMAP[e.code];if(k)press(k[0],k[1]);if(e.code==='Escape'&&playing)pause('');});
@@ -442,7 +453,7 @@ addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 const tbind=(id,what)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('down');press('arrows',what);});
   for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>b.classList.remove('down'));};
-tbind('tH','hit');
+tbind('tH','long');tbind('tS','short'); // 화면 버튼: 치기(그냥 치기 · 서브는 롱) / 짧게(드롭·푸시·헤어핀 · 서브는 짧게)
 const jz=$('joy'),jb=$('joyB'),jk=$('joyK'),JR=50;
 function joyHome(){jb.style.left='22px';jb.style.top=(innerHeight-150)+'px';jk.style.transform='';}
 jz.addEventListener('pointerdown',e=>{e.preventDefault();if(joy.on)return;joy.on=true;joy.id=e.pointerId;joy.cx=e.clientX;joy.cy=e.clientY;jb.style.left=(e.clientX-58)+'px';jb.style.top=(e.clientY-58)+'px';try{jz.setPointerCapture(e.pointerId);}catch(_){}});
@@ -511,7 +522,8 @@ const gp=(x,z,h)=>[SX(x,z),SY(x,h||0)];
 function quad(a,b,c2,d,fill,stroke,lw){cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.lineTo(...c2);cx.lineTo(...d);cx.closePath();if(fill){cx.fillStyle=fill;cx.fill();}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=lw||2;cx.stroke();}}
 const WALL=CT+2.1; // 체육관 벽(관중석 아래)이 있는 자리
 // 화면 맞추기: 코트 전체 + 위쪽 관중석 + 양옆 깃발이 잘리지 않게. 아래는 터치 버튼·시험 패널 자리를 비운다
-function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+function resize(){W=innerWidth;H=innerHeight;let d=Math.min(2,devicePixelRatio||1);if(W*H*d*d>2.4e6)d=Math.max(1,Math.floor(Math.sqrt(2.4e6/(W*H))*2)/2); // 고해상도 화면: 픽셀 수를 약 240만 개까지만(0.5 단위로) — 렉 줄이기
+  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
   const top=state==='menu'?18:58,bot=touchOn?(W<H?150:20):18;
   const head=2.4,foot=1.1,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위): 먼 끝선 위 선수 머리·이름표, 가까운 끝선 뒤 선수 발
   S=Math.min(W/8.6,(H-top-bot)/h);CX=W/2;CY=top+(CT*KZ+head)*S+Math.max(0,(H-top-bot-h*S)/2);joyHome();}
@@ -539,7 +551,14 @@ function gymImg(T,wy){const im=IMG.gym,h=Math.max(wy+S*.08,Math.min(wy*1.35,W/3)
       cx.fillStyle=T[t].d;cx.strokeStyle='#1a1a2a';cx.lineWidth=Math.max(1,ww*.04);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+ww,y);cx.lineTo(x+ww,y+hh*.8);cx.lineTo(x+ww/2,y+hh);cx.lineTo(x,y+hh*.8);cx.closePath();cx.fill();cx.stroke();
       if(imgOk(em)){const ew=ww*.86;cx.drawImage(IMG[em],x+ww*.07,y+hh*.08,ew,ew*1.09);}});}
   cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(0,wy+S*.08,W,S*.1);}
-function scene(){const T=teamsNow(),wy=SY(WALL);
+// 배경(체육관·나무 바닥·코트·선·학교 마크)은 움직이지 않으니 한 번만 그려 두고 매 프레임 한 장으로 붙인다
+// 화면 크기·학교·그림 불러오기가 바뀔 때만 다시 그린다 (매 프레임 화면 전체를 여러 번 칠하던 것이 렉의 원인)
+const BG=document.createElement('canvas');let BGkey='';
+function scene(){const T=teamsNow(),key=[cv.width,cv.height,S,CX,CY,T.map(t=>t.c+t.d+t.s.n).join(),Object.keys(IMG).filter(imgOk).length,document.fonts?document.fonts.status:''].join('|');
+  if(key!==BGkey){BGkey=key;BG.width=cv.width;BG.height=cv.height;const real=cx,b=BG.getContext('2d');b.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+    for(const k in pats)delete pats[k];cx=b;try{sceneDraw(T);}finally{cx=real;}for(const k in pats)delete pats[k];}
+  cx.drawImage(BG,0,0,W,H);}
+function sceneDraw(T){const wy=SY(WALL);
   if(imgOk('wood')){cx.fillStyle=pat('wood',S*4/512,CX);cx.fillRect(0,0,W,H);} // 나무 마루 (그림)
   else{cx.fillStyle='#c98f52';cx.fillRect(0,0,W,H); // 나무 마루
   cx.strokeStyle='rgba(90,50,20,.18)';cx.lineWidth=1;for(let z=-9;z<=9;z+=.45){cx.beginPath();cx.moveTo(...gp(WALL,z));cx.lineTo(...gp(-CT-6,z));cx.stroke();} // 마루 판자 줄
@@ -731,7 +750,8 @@ function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){const [key,flip]=sprPick(p
   if(fam==='smash'&&ph>.6&&ph<1.5){cx.strokeStyle='rgba(255,90,60,'+(.8*(1.5-ph))+')';cx.lineWidth=u*.1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by-1.9*u,u*1.1,Math.PI*1.15,Math.PI*1.85);cx.stroke();}}
 
 // 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
-function hint(p){const m=cfg.inp[p.num],mb=m==='mb',ar=m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽]
+function hint(p){const m=cfg.inp[p.num],mb=m==='mb',tc=touchOn&&m==='arrows',ar=tc?['짧게','']:m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽] (화면 버튼이면 '짧게' 버튼)
+  if(state==='serve'&&p===server&&tc)return '▼ 서브(허리 아래)! 짧게 = 짧은 서브 · 치기 = 롱 서브';
   if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';
   if(state==='serve'&&p===receiver)return '▼ 받을 준비! 서브가 오면 쳐요';
   if(state==='rally'&&sh.serve&&receiver&&p!==receiver&&p.team===receiver.team)return '✋ 서브는 '+receiver.name+'가 받아요';
@@ -798,6 +818,9 @@ function renderPlayers(){const el=$('plist');el.innerHTML='';let n=0;const hs=HU
     el.appendChild(row);}
   const ai=SEATS[cfg.kind].length-hs.length;if(ai){const d=document.createElement('div');d.className='sub';d.style.margin='0';d.textContent='나머지 '+ai+'자리는 🤖 컴퓨터가 맡아요';el.appendChild(d);}}
 renderSchools();renderPlayers();
+{const b=$('startBtn'),t0=performance.now(),lab=b.textContent;const tick=()=>{const [n,all]=assetProgress();
+  if(n>=all||performance.now()-t0>15000){b.disabled=false;b.textContent=lab;return;}
+  b.disabled=true;b.textContent='그림 불러오는 중 '+Math.round(n/all*100)+'%';setTimeout(tick,150);};tick();} // 선수 그림을 다 받기 전에 시작하면 예전 그림으로 보였다
 $('startBtn').onclick=()=>{const need=[];let n=0;for(const s of HUMANS[cfg.kind][cfg.mode]){n++;if(cfg.inp[n]==='mb'&&!(MB[n]&&MB[n].on))need.push(n+'P');}
   if(need.length){note(need.join(', ')+' 마이크로비트를 먼저 연결하거나 키보드로 바꿔 주세요.');return;}
   note('');startMatch();};
@@ -813,7 +836,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 let shake=0,flash=0,msg='',msgT=0;const fx=[];
 const say=(t,s)=>{msg=t;msgT=s;};
 // 사람 서버: 뒤쪽 방향키를 누르고 있거나, 마이크로비트를 세게 휘두르면 롱 서브
-const srvLongOf=p=>{const i=p.intent||{};return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);};
+const srvLongOf=p=>{const i=p.intent||{};if(i.short)return false;if(i.long)return true;return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);}; // 화면 버튼: 짧게 = 짧은 서브, 치기 = 롱 서브
 function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(p.human){[mx,mz]=humanMove(p);p.fwd=mx*-p.side>.5;p.back=mx*-p.side<-.5;p.rt=mz;} // 네트 쪽·뒤쪽·옆줄 쪽 (치기 방향)
   // 목표로 걷기. 셔틀콕 받을 자리(rcv)는 정확히, 그냥 서 있을 자리는 가까우면 멈춰 기다린다
@@ -832,7 +855,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(Math.abs(p.vzs)>.7&&Math.sign(p.vzs)!==p.face&&p.runHold<=0){p.face=Math.sign(p.vzs);p.runHold=.25;}
   p.x=p.side*clamp(p.x*p.side,.3,CT+1.3);p.z=clamp(p.z,-CW_D-1,CW_D+1);
   const w=p.want;p.want={};
-  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw};
+  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw,short:!!w.short,long:!!w.long};
     const tE=highWait(p);if(tE>0)p.act=Math.max(HIT_WIN,tE+.12);} // 높은 공(클리어·리프트)은 일찍 눌러도 손이 닿는 순간 바로 친다
   // 서브
   // 서브: 치기를 누르면(컴퓨터는 잠깐 뒤) 셔틀콕을 손에서 놓고, 떨어지는 셔틀콕을 허리 아래에서 언더핸드로 친다
@@ -842,6 +865,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   // 치기
   if(state==='rally'&&sh.live){
     if(p.human){if(p.act>0&&canReach(p)){const i=p.intent||{},sw=i.sw,o={fwd:p.fwd||i.fwd,back:p.back||i.back,rt:p.rt||i.rt};
+        if(i.short){o.fwd=true;o.back=false;}else if(i.long){o.fwd=false;o.back=false;} // 화면 버튼: 짧게 = 네트 쪽 + 치기, 치기 = 조이스틱 방향과 상관없이 그냥 치기
         if(sw){const soft=sw.peak<2600;o.fwd=soft;if(!soft)o.back=false;} // 마이크로비트: 살짝 = 네트 쪽 기술, 세게 = 센 기술
         p.act=0;if(sh.lastTeam===p.team&&!sh.crossed)lab(p,'✋ 짝꿍이 쳤어요');
         else if(sh.serve&&receiver&&p!==receiver){lab(p,'✋ 리시버만!');point(1-p.team,'서브는 리시버만 받을 수 있어요!');}
@@ -864,7 +888,7 @@ function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math
 let last=performance.now(),acc=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!paused&&(state==='serve'||state==='rally'||state==='point')){acc+=dt;while(acc>=DT){step(DT);acc-=DT;}}else acc=0;
-  draw();requestAnimationFrame(loop);}
+  if(state!=='menu')pretint();draw();requestAnimationFrame(loop);}
 window.__bd={get state(){return state},get score(){return score},get P(){return P},sh,step,startMatch,cfg,get resp(){return resp}};
 resize();requestAnimationFrame(loop);
 </script>

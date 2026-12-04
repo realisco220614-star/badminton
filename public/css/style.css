@@ -53,10 +53,12 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 .tb{position:fixed;border-radius:50%;border:0;font:inherit;color:#fff;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;pointer-events:auto;opacity:.93}
 .tb b{font-size:30px;line-height:1}
 #tH{right:18px;bottom:18px;width:118px;height:118px;background:#ff5a3c;box-shadow:0 5px 0 #b8331c}
+#tS{right:146px;bottom:34px;width:88px;height:88px;background:#3c8cff;box-shadow:0 5px 0 #1f56b0}#tS b{font-size:24px}
+@media (max-width:400px){#tH{width:100px;height:100px;right:12px;bottom:14px}#tS{width:74px;height:74px;right:120px;bottom:22px}#tS b{font-size:20px}} /* 좁은 휴대폰: 짧게 버튼이 조이스틱과 겹치지 않게 */
 #tJ{right:128px;bottom:22px;width:82px;height:82px;background:#3d8bff;box-shadow:0 5px 0 #2459b8}
 .tb.down{transform:scale(.92)}
 @media (max-width:620px){.teams{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
-@media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tJ{width:68px;height:68px;right:108px}}
+@media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tS{width:72px;height:72px;right:124px;bottom:26px}#tJ{width:68px;height:68px;right:108px}}
 .sch img.emb{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:4px;object-fit:contain}
 .mblive{min-width:70px;text-align:left;font-size:18px;color:#2a2350}
 
