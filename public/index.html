@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head>
 <meta charset="utf-8">
-<meta name="v" content="20261204e"><!-- 새 버전을 올릴 때 이 값과 아래 ?v= 를 바꿔 브라우저가 옛 파일을 쓰지 않게 한다 -->
+<meta name="v" content="20261204f"><!-- 새 버전을 올릴 때 이 값과 아래 ?v= 를 바꿔 브라우저가 옛 파일을 쓰지 않게 한다 -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>블록 배드민턴</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261204e">
+<link rel="stylesheet" href="css/style.css?v=20261204f">
 </head><body>
 <canvas id="cv"></canvas>
 <div id="hud" class="hide"><small id="n0"></small><b id="s0">0</b><small id="goal">21점</small><b id="s1">0</b><small id="n1"></small></div>
@@ -17,34 +17,37 @@
 </div>
 
 <div id="menu" class="ov"><div class="card">
-  <h1 id="logo"><img src="img/logo.webp?v=20261204e" alt="블록 배드민턴"></h1>
-  <p class="sub">학교 대항 실내 배드민턴! 빈자리는 컴퓨터가 채워 줘요.</p>
+  <h1 id="logo"><img src="img/logo.webp?v=20261204f" alt="블록 배드민턴"></h1>
+  <p class="sub">학교 대항 실내 배드민턴! 혼자 연습하거나, 방을 만들어 다른 기기의 친구와 1:1 · 2:2로 겨뤄요.</p>
+  <div class="row" id="playRow"><span class="seg play" id="playSeg"></span></div>
+  <div id="roomBox" class="hide"><div class="rcode"><span>방 번호</span><b id="roomCode">----</b></div><div id="roomInfo" class="rinfo hide"></div><div id="plist"></div><div class="sub" id="roomTip"></div></div>
+  <div class="row" id="joinRow"><span class="lab">방 번호</span><input id="codeIn" class="tin code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" autocomplete="off"></div>
+  <div class="row" id="nameRow"><span class="lab">내 이름</span><input id="nameIn" class="tin" maxlength="8" placeholder="이름 (8자까지)" autocomplete="off"></div>
+  <div id="setBox">
   <div class="row"><span class="lab">종목</span><span class="seg" id="kindSeg"></span></div>
   <div class="teams">
     <div class="tbox"><h3>⬇ 아래 팀 학교</h3><div class="schs" id="sch0"></div><div class="stats" id="st0"></div></div>
     <div class="tbox"><h3>⬆ 위 팀 학교</h3><div class="schs" id="sch1"></div><div class="stats" id="st1"></div></div>
   </div>
-  <div class="row"><span class="lab">2P</span><span class="seg" id="p2Seg"></span></div>
-  <div class="row" id="p2SideRow"><span class="lab">2P 자리</span><span class="seg" id="sideSeg"></span></div>
   <div class="row"><span class="lab">점수</span><span class="seg" id="goalSeg"></span><span class="lab">듀스</span><span class="seg" id="deuceSeg"></span></div>
-  <div class="row"><span class="lab">컴퓨터</span><span class="seg" id="lvSeg"></span><span class="lab">도우미</span><span class="seg" id="asSeg"></span></div>
-  <div id="plist"></div>
-  <div class="keys">버튼은 <b>치기</b>(그냥 치기 · 롱 서브)와 <b>짧게</b>(드롭·푸시·헤어핀 · 짧은 서브) 두 개! 기술은 셔틀콕 높이로 바뀌어요.<br><b>1P 방향키·터치</b> 이동 · <b>[</b>(엔터) 치기 · <b>]</b> 짧게 &nbsp;|&nbsp; <b>2P WASD</b> 이동 · <b>스페이스</b> 치기 · <b>V</b> 짧게<br>
-    <b>🎮</b> 기울여 이동(앞 = 네트 쪽) · <b>휘두르기</b>(살짝·세게) 또는 <b>A·B</b> 치기</div>
+  <div class="row"><span class="lab" id="lvLab">컴퓨터</span><span class="seg" id="lvSeg"></span></div>
+  </div>
+  <div class="row"><span class="lab">도우미</span><span class="seg" id="asSeg"></span></div>
+  <div class="keys">버튼은 <b>치기</b>(그냥 치기 · 롱 서브)와 <b>짧게</b>(드롭·푸시·헤어핀 · 짧은 서브) 두 개! 기술은 셔틀콕 높이로 바뀌어요.<br><b>방향키</b> 또는 <b>WASD</b> 이동 · <b>[</b>·<b>스페이스</b>·엔터 치기 · <b>]</b>·<b>V</b> 짧게 · 휴대폰·태블릿은 화면 조이스틱과 버튼</div>
   <div id="note"></div>
-  <button class="big" id="startBtn">▶ 경기 시작</button>
+  <button class="big" id="startBtn">▶ 경기 시작</button><button class="big alt hide" id="leaveBtn">방 나가기</button>
   <details><summary>경기 방법 · 기술 이름</summary>
-    <b>치기</b>와 <b>짧게</b> 두 버튼으로, 셔틀콕을 치는 높이에 따라 기술이 바뀌어요. (1P 키보드 [ = 치기, ] = 짧게 · 2P 스페이스 = 치기, V = 짧게 · 휴대폰·태블릿은 화면 버튼) 셔틀콕이 손에 닿을 때 누르면 돼요(발밑 노란 고리 = 지금!).<br>
+    <b>치기</b>와 <b>짧게</b> 두 버튼으로, 셔틀콕을 치는 높이에 따라 기술이 바뀌어요. (키보드 [·스페이스 = 치기, ]·V = 짧게 · 휴대폰·태블릿은 화면 버튼) 셔틀콕이 손에 닿을 때 누르면 돼요(발밑 노란 고리 = 지금!).<br>
     <b>머리 위</b>: 치기 = 💥 스매시(코트 앞·가운데, 자동 점프) / 🚀 클리어(코트 뒤) · 짧게 = 🪶 드롭<br>
     <b>어깨~허리</b>: 치기 = ⚡ 드라이브(빠르고 낮게) · 짧게 = 푸시<br>
     <b>허리 아래</b>: 치기 = ⬆ 리프트(높이 올리기) · 짧게 = 🌙 헤어핀(네트를 살짝 넘기기)<br>
     ← → 를 같이 누르면 그쪽 옆줄 쪽으로 보내요.<br><b>서브</b>: 짧게 = 짧은 서브(백핸드로 살짝), 치기 = 롱 서브(언더핸드로 높이). 셔틀콕을 손에서 놓고 허리 아래(1.15m 아래)에서 쳐요. 서버 점수가 짝수면 오른쪽, 홀수면 왼쪽에서 대각선 칸(노란 칸)에 넣어요. 단식 칸은 길고 좁게(끝선까지), 복식 칸은 짧고 넓게(뒤 서비스 라인까지). 선에 맞으면 인! 칸 밖·네트에 걸리면 서비스 폴트. 서브권을 지키면 서버가 좌우를 바꾸고, 복식에서는 대각선의 <b>리시버만</b> 서브를 받을 수 있어요(짝꿍이 치면 반칙).<br><b>규칙</b>: 번갈아 한 번씩 쳐요(같은 편이 두 번 치면 반칙). 코트 안에 떨어지면 그쪽 실점, 밖이면 친 쪽 실점, 네트에 걸리면 친 쪽 실점.<br><b>도우미</b>를 켜면 손을 떼고 있을 때 셔틀콕 쪽·추천 자리(발자국)로 저절로 움직여요.<br>
-    <b>마이크로비트 라켓</b>: 라켓처럼 휘둘러 쳐요. 살짝 휘두르면 드롭·헤어핀, 세게 휘두르면 클리어·스매시! 컴퓨터·안드로이드는 크롬, 아이폰·아이패드는 Bluefy 앱.
+    <b>방 만들기</b>: 한 사람이 방을 만들면 4자리 방 번호가 나와요. 친구는 자기 휴대폰·태블릿·컴퓨터에서 "방 들어가기"에 번호를 넣어요. 단식은 2명, 복식은 4명까지, 빈자리는 컴퓨터가 맡아요. 방장이 이름을 누르면 팀을 바꿀 수 있어요. 두 기기 모두 인터넷이 되어야 하고, 학교 인터넷에 따라 기기끼리 잇기가 막힐 수도 있어요. 경기 계산은 방장 기기가 하니까 방장은 화면을 끄거나 다른 앱으로 가지 마세요.
   </details>
 </div></div>
 
 <div id="pauseOv" class="ov hide"><div class="card" style="width:min(420px,92vw)">
-  <h2>잠깐 멈춤</h2><div id="pauseMsg" class="sub"></div><div id="pauseMB" class="row"></div>
+  <h2>잠깐 멈춤</h2><div id="pauseMsg" class="sub"></div>
   <button class="big alt" id="resumeBtn">▶ 이어 하기</button><br><button class="big" id="quitBtn">처음으로</button>
 </div></div>
 
@@ -52,16 +55,17 @@
   <h1 id="endTitle">우승!</h1><p class="sub" id="endSub"></p>
   <button class="big" id="againBtn">🔁 한 판 더</button><br><button class="big alt" id="homeBtn">처음으로</button>
 </div></div>
-<script src="js/config.js?v=20261204e"></script>
-<script src="js/sprites.js?v=20261204e"></script>
-<script src="js/assets.js?v=20261204e"></script>
-<script src="js/shuttle.js?v=20261204e"></script>
-<script src="js/shots.js?v=20261204e"></script>
-<script src="js/rules.js?v=20261204e"></script>
-<script src="js/ai.js?v=20261204e"></script>
-<script src="js/input.js?v=20261204e"></script>
-<script src="js/sound.js?v=20261204e"></script>
-<script src="js/render.js?v=20261204e"></script>
-<script src="js/menu.js?v=20261204e"></script>
-<script src="js/main.js?v=20261204e"></script>
+<script src="js/config.js?v=20261204f"></script>
+<script src="js/sprites.js?v=20261204f"></script>
+<script src="js/assets.js?v=20261204f"></script>
+<script src="js/shuttle.js?v=20261204f"></script>
+<script src="js/shots.js?v=20261204f"></script>
+<script src="js/rules.js?v=20261204f"></script>
+<script src="js/ai.js?v=20261204f"></script>
+<script src="js/input.js?v=20261204f"></script>
+<script src="js/sound.js?v=20261204f"></script>
+<script src="js/render.js?v=20261204f"></script>
+<script src="js/net.js?v=20261204f"></script>
+<script src="js/menu.js?v=20261204f"></script>
+<script src="js/main.js?v=20261204f"></script>
 </body></html>

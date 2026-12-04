@@ -60,7 +60,6 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 @media (max-width:620px){.teams{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
 @media (max-height:520px){.card{padding:8px 12px}h1{font-size:26px}.sub{display:none}.row{margin:2px 0;font-size:14px}.seg button{font-size:13px;padding:4px 8px;min-height:32px}.big{font-size:19px;padding:7px 22px}.keys{font-size:12px}.sch{min-height:44px}.sch b{font-size:15px}.stats{display:none}#tH{width:96px;height:96px}#tS{width:72px;height:72px;right:124px;bottom:26px}#tJ{width:68px;height:68px;right:108px}}
 .sch img.emb{width:1.3em;height:1.3em;vertical-align:-.25em;margin-right:4px;object-fit:contain}
-.mblive{min-width:70px;text-align:left;font-size:18px;color:#2a2350}
 
 /* 제목 로고 그림 · 학교 마크 */
 #logo img{display:block;width:min(100%,460px);height:auto;margin:-4px auto 0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.18))}
@@ -68,3 +67,20 @@ summary{cursor:pointer;font-size:16px;color:#2a2350}
 .hudem{height:1.25em;vertical-align:-.3em;margin-right:3px}
 @media (max-width:620px){#logo img{width:min(100%,330px)}}
 @media (max-height:520px){#logo img{width:240px}}
+
+/* 놀이 고르기 · 방 */
+.seg.play button{font-size:18px;padding:9px 14px}
+.tin{font:inherit;font-size:18px;border:3px solid #f3e6c8;border-radius:12px;padding:7px 10px;width:min(220px,60vw);background:#fff;color:#2a2350;user-select:text;-webkit-user-select:text}
+.tin.code{width:130px;text-align:center;font-size:26px;letter-spacing:6px}
+.tin:focus{outline:none;border-color:#3d8bff}
+#roomBox{background:#fff;border-radius:16px;border:3px solid #f3e6c8;padding:8px;margin:6px 0}
+.rcode{font-size:17px;color:#6a5f80}.rcode b{display:inline-block;margin-left:8px;font-size:40px;letter-spacing:8px;color:#2a2350;background:#ffe98a;border-radius:12px;padding:0 10px}
+#plist{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pl{font:inherit;font-size:17px;color:#2a2350;justify-content:flex-start}
+.pl.me{border-color:#ffd23f;background:#fffbe6}
+.pl.click{cursor:pointer}.pl .swap{margin-left:auto;color:#6a5f80}
+.pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#roomTip{font-size:14px;margin:6px 0 0}
+.big:disabled{opacity:.6;cursor:default}
+@media (max-width:520px){#plist{grid-template-columns:minmax(0,1fr)}}
+.rinfo{font-size:16px;color:#2a2350;margin:4px 0}

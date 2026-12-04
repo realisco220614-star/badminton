@@ -43,17 +43,14 @@ const SKIN=['#ffd9b0','#f1c27d','#e0ac69','#c68642'];
 // 컴퓨터 실력: spd = 이동 속도, err = 노리는 곳 흔들림(m), dig = 센 스매시·날카로운 드롭을 못 받는 정도, slip = 쉬운 공을 놓치는 비율(거의 0),
 // smash = 높은 공이 오면 스매시를 고르는 비율, react = 움직이기 시작하는 데 걸리는 시간(초)
 const LV={easy:{spd:3.5,err:.5,dig:.34,slip:.03,smash:.35,react:.3},normal:{spd:4.1,err:.32,dig:.38,slip:.012,smash:.55,react:.2},hard:{spd:4.7,err:.16,dig:.36,slip:0,smash:.75,react:.12}};
-// 경기 방식: 자리 0·1 = 아래 팀, 2·3 = 위 팀. 단식은 0 과 2 만 쓴다
-const HUMANS={single:{solo:[0],vs:[0,2]},double:{solo:[0],vs:[0,2],coop:[0,1],team:[0,1,2,3]}};
+// 자리: 0·1 = 아래 팀, 2·3 = 위 팀. 단식은 0 과 2 만 쓴다. 사람이 없는 자리는 컴퓨터가 맡는다
 const SEATS={single:[0,2],double:[0,1,2,3]};
-const INPUTS=[['arrows','⌨ 방향키·터치'],['wasd','⌨ WASD'],['mb','🎮 마이크로비트']];
-// 설정: 종목, 학교, 2P, 점수, 듀스, 실력, 도우미, 조작 방식, 마이크로비트 앞뒤 반대 (비치발리볼과 다른 키 bd1.cfg)
-const cfg={kind:'single',mode:'solo',target:21,deuce:true,lv:'normal',assist:true,sch:[0,3],inp:{1:'arrows',2:'wasd',3:'mb',4:'mb'},flip:{}};
-try{const s=JSON.parse(localStorage.getItem('bd1.cfg')||'null');if(s){if(HUMANS[s.kind])cfg.kind=s.kind;if(HUMANS[cfg.kind][s.mode])cfg.mode=s.mode;
+// 설정: 놀이(혼자 연습·방 만들기·방 들어가기), 종목, 학교, 점수, 듀스, 실력, 도우미, 내 이름 (비치발리볼과 다른 키 bd1.cfg)
+const cfg={play:'solo',kind:'single',target:21,deuce:true,lv:'normal',assist:true,sch:[0,3],name:''};
+try{const s=JSON.parse(localStorage.getItem('bd1.cfg')||'null');if(s){if(SEATS[s.kind])cfg.kind=s.kind;if(['solo','host','join'].includes(s.play))cfg.play=s.play;
   if([11,15,21].includes(s.target))cfg.target=s.target;cfg.deuce=s.deuce!==false;if(LV[s.lv])cfg.lv=s.lv;cfg.assist=s.assist!==false;
-  if(Array.isArray(s.sch))cfg.sch=s.sch.slice(0,2).map(v=>clamp(v|0,0,3));
-  if(s.inp)for(const k of[1,2,3,4])if(INPUTS.some(o=>o[0]===s.inp[k]))cfg.inp[k]=s.inp[k];if(s.flip&&typeof s.flip==='object')cfg.flip=s.flip;}}catch(_){}
-const save=()=>{try{localStorage.setItem('bd1.cfg',JSON.stringify(cfg));}catch(_){}};
+  if(Array.isArray(s.sch))cfg.sch=s.sch.slice(0,2).map(v=>clamp(v|0,0,3));if(typeof s.name==='string')cfg.name=s.name.slice(0,8);}}catch(_){}
+const save=()=>{if(typeof ONL!=='undefined'&&ONL.role==='client')return;try{localStorage.setItem('bd1.cfg',JSON.stringify(cfg));}catch(_){}}; // 방에 들어가 있을 때는 방장 설정을 내 설정으로 저장하지 않는다
 // 듀스: 켜면 2점 차가 날 때까지, 최대 점수(21점 경기 → 30점). 끄면 정한 점수에 먼저 닿는 쪽이 이김
 const CAP={11:15,15:21,21:30};
 // 선수 그림 대신 쓰기: 아직 3차 그림체(머리 큰 그림)로 그려지지 않은 동작은 3차 그림의 비슷한 동작으로 보여 준다 (그림체가 섞이지 않게)

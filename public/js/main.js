@@ -1,9 +1,9 @@
 // main.js — 한 걸음(선수 움직임·치기)과 게임 반복
-// 조작은 이동 + 치기 버튼 하나. 치기를 누르면 0.35초 동안 셔틀콕이 손에 들어오기를 기다렸다가 친다.
+// 조작은 이동 + 치기·짧게 버튼. 누르면 0.35초 동안 셔틀콕이 손에 들어오기를 기다렸다가 친다.
 let shake=0,flash=0,msg='',msgT=0;const fx=[];
 const say=(t,s)=>{msg=t;msgT=s;};
-// 사람 서버: 뒤쪽 방향키를 누르고 있거나, 마이크로비트를 세게 휘두르면 롱 서브
-const srvLongOf=p=>{const i=p.intent||{};if(i.short)return false;if(i.long)return true;return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);}; // 화면 버튼: 짧게 = 짧은 서브, 치기 = 롱 서브
+// 사람 서버: 치기 = 롱 서브, 짧게 = 짧은 서브 (오래 안 치면 짧은 서브)
+const srvLongOf=p=>{const i=p.intent||{};if(i.short)return false;if(i.long)return true;return !!(p.back||i.back);}; // 화면 버튼: 짧게 = 짧은 서브, 치기 = 롱 서브
 function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(p.human){[mx,mz]=humanMove(p);p.fwd=mx*-p.side>.5;p.back=mx*-p.side<-.5;p.rt=mz;} // 네트 쪽·뒤쪽·옆줄 쪽 (치기 방향)
   // 목표로 걷기. 셔틀콕 받을 자리(rcv)는 정확히, 그냥 서 있을 자리는 가까우면 멈춰 기다린다
@@ -11,7 +11,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   const steer=g=>{if(!g)return;const dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz),dead=g.rcv?.06:p.park?.45:.2;
     if(d>dead){p.park=false;const k=Math.min(1,d/.3);mx=dx/d*k;mz=dz/d*k;}else if(!g.rcv)p.park=true;};
   if(state==='rally'){
-    if(p.human){if(cfg.assist&&Math.hypot(mx,mz)<.15)steer(goalOf(p));} // 도우미: 손 안 대면 받을 자리·추천 자리로
+    if(p.human){if(p.assist&&Math.hypot(mx,mz)<.15)steer(goalOf(p));} // 도우미: 손 안 대면 받을 자리·추천 자리로
     else if((p.ai.wait-=dt)<=0)steer(goalOf(p));
     if(!p.ground){mx*=.5;mz*=.5;}
     p.x+=mx*spd*dt;p.z+=mz*spd*dt;p.anim+=dt*Math.hypot(mx,mz)*11;}
@@ -22,7 +22,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(Math.abs(p.vzs)>.7&&Math.sign(p.vzs)!==p.face&&p.runHold<=0){p.face=Math.sign(p.vzs);p.runHold=.25;}
   p.x=p.side*clamp(p.x*p.side,.3,CT+1.3);p.z=clamp(p.z,-CW_D-1,CW_D+1);
   const w=p.want;p.want={};
-  if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw,short:!!w.short,long:!!w.long};
+  if(w.hit&&p.human){p.act=HIT_WIN;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,short:!!w.short,long:!!w.long};
     const tE=highWait(p);if(tE>0)p.act=Math.max(HIT_WIN,tE+.12);} // 높은 공(클리어·리프트)은 일찍 눌러도 손이 닿는 순간 바로 친다
   // 서브
   // 서브: 치기를 누르면(컴퓨터는 잠깐 뒤) 셔틀콕을 손에서 놓고, 떨어지는 셔틀콕을 허리 아래에서 언더핸드로 친다
@@ -31,10 +31,9 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
     else if(p.human?p.act>0:true){p.toss=TOSS;p.act=0;}}
   // 치기
   if(state==='rally'&&sh.live){
-    if(p.human){if(p.act>0&&canReach(p)){const i=p.intent||{},sw=i.sw,o={fwd:p.fwd||i.fwd,back:p.back||i.back,rt:p.rt||i.rt};
+    if(p.human){if(p.act>0&&canReach(p)){const i=p.intent||{},o={fwd:p.fwd||i.fwd,back:p.back||i.back,rt:p.rt||i.rt};
         if(i.short){o.fwd=true;o.back=false;}else if(i.long){o.fwd=false;o.back=false;} // 화면 버튼: 짧게 = 네트 쪽 + 치기, 치기 = 조이스틱 방향과 상관없이 그냥 치기
-        if(sw){const soft=sw.peak<2600;o.fwd=soft;if(!soft)o.back=false;} // 마이크로비트: 살짝 = 네트 쪽 기술, 세게 = 센 기술
-        p.act=0;if(sh.lastTeam===p.team&&!sh.crossed)lab(p,'✋ 짝꿍이 쳤어요');
+        p.act=0;if(sh.lastTeam===p.team&&!sh.crossed){if(sh.hitter!==p)lab(p,'✋ 짝꿍이 쳤어요');} // 방금 내가 친 셔틀콕에 한 번 더 누른 것은 그냥 넘어간다
         else if(sh.serve&&receiver&&p!==receiver){lab(p,'✋ 리시버만!');point(1-p.team,'서브는 리시버만 받을 수 있어요!');}
         else hit(p,pickShot(p,o),o);}}
     else if(aiWantHit(p))aiShot(p);
@@ -54,7 +53,9 @@ function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math
 // ---------- 반복 (계산은 늘 DT 걸음: 시험 비행과 실제 비행이 똑같다) ----------
 let last=performance.now(),acc=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(!paused&&(state==='serve'||state==='rally'||state==='point')){acc+=dt;while(acc>=DT){step(DT);acc-=DT;}}else acc=0;
+  if(ONL.role==='client')netClientFrame(now);                       // 방에 들어간 기기: 계산은 방장 기기가 하고, 받은 화면을 그린다
+  else if((!paused||ONL.role==='host')&&playing()){acc+=dt;while(acc>=DT){step(DT);acc-=DT;}}else acc=0; // 온라인 경기는 멈추지 않는다
+  if(ONL.role==='host')netHostFrame(now);
   if(state!=='menu')pretint();draw();requestAnimationFrame(loop);}
-window.__bd={get state(){return state},get score(){return score},get P(){return P},sh,step,startMatch,cfg,get resp(){return resp}};
+window.__bd={ONL,get state(){return state},get score(){return score},get P(){return P},sh,step,startMatch,cfg,get resp(){return resp}};
 resize();requestAnimationFrame(loop);

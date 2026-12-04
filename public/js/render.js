@@ -175,9 +175,9 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
   const seg=(x0,y0,x1,y1,w,c)=>{cx.strokeStyle=c;cx.lineWidth=w*u;cx.lineCap='round';cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();};
   const arm=(sx,sy,a1,a2)=>{const x0=X(sx),y0=Y(sy),x1=x0+Math.sin(a1)*.3*u,y1=y0+Math.cos(a1)*.3*u;return [x0,y0,x1,y1,x1+Math.sin(a2)*.27*u,y1+Math.cos(a2)*.27*u];};
   const limb=(a,w,c1,c2)=>{seg(a[0],a[1],a[2],a[3],w+.06,OL);seg(a[2],a[3],a[4],a[5],w*.85+.06,OL);seg(a[0],a[1],a[2],a[3],w,c1);seg(a[2],a[3],a[4],a[5],w*.85,c2);cx.fillStyle=p.skin;cx.beginPath();cx.arc(a[4],a[5],.07*u,0,7);cx.fill();};
-  // 그림자 + 칠 수 있을 때 발밑 고리 (사람 선수만: "지금!")
+  // 그림자 + 칠 수 있을 때 발밑 고리 (이 기기의 선수만: "지금!")
   cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*(.42+F.lg*.12),u*.16,0,0,7);cx.fill();
-  if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&(canReach(p,.15)||highWait(p)>0&&highWait(p)<.25&&Math.hypot(sh.x-p.x,sh.z-p.z)<p.reach+.4)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
+  if(p.me&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&(canReach(p,.15)||highWait(p)>0&&highWait(p)<.25&&Math.hypot(sh.x-p.x,sh.z-p.z)<p.reach+.4)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
   if(sprReady()){drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving);drawTag(p,T,bx,by-2.55*u,u);return;}
   // 다리: 무릎 굽힘·런지(라켓 쪽 발을 네트 쪽으로 크게)·달리기·점프(스매시는 공중에서 다리 바꾸기)
   const run=Math.sin(p.anim),hip=.74-F.cr-F.lg*.1+(hop?.0:0),sh2=hip+.6,hc=sh2+.36,fw=back?.26:-.16,sc=clamp(ph-.5,0,1);
@@ -211,8 +211,8 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
 // 이름표 + 머리 위 글: 기술 이름(친 직후) 또는 안내
 function drawTag(p,T,bx,ty,u){
   const lb=p.human?p.name:'🤖';cx.font=Math.round(u*(p.human?.36:.3))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';const wd=cx.measureText(lb).width+u*.3;
-  cx.fillStyle=p.human?T.d:'rgba(30,25,70,.5)';cx.beginPath();if(cx.roundRect)cx.roundRect(bx-wd/2,ty-u*.22,wd,u*.44,u*.2);else cx.rect(bx-wd/2,ty-u*.22,wd,u*.44);cx.fill();cx.fillStyle='#fff';cx.fillText(lb,bx,ty);
-  let txt='',col='#ffd23f';if(p.labelT>0){txt=p.label;col='#fff';}else if(p.human)txt=hint(p);
+  cx.fillStyle=p.human?T.d:'rgba(30,25,70,.5)';cx.beginPath();if(cx.roundRect)cx.roundRect(bx-wd/2,ty-u*.22,wd,u*.44,u*.2);else cx.rect(bx-wd/2,ty-u*.22,wd,u*.44);cx.fill();if(p.me&&P.filter(q=>q.human).length>1){cx.strokeStyle='#ffd23f';cx.lineWidth=2.5;cx.stroke();}cx.fillStyle='#fff';cx.fillText(lb,bx,ty);
+  let txt='',col='#ffd23f';if(p.labelT>0){txt=p.label;col='#fff';}else if(p.me)txt=hint(p);
   if(txt){const b=p.labelT>0?(.9-p.labelT)*.5*u:Math.abs(Math.sin(performance.now()/160))*.1*u,fs=Math.round(Math.max(12,u*(p.labelT>0?.46:.32)));
     cx.font=fs+'px Jua';const w=cx.measureText(txt).width,tx2=clamp(bx,w/2+6,W-w/2-6);cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#2a2350';
     cx.strokeText(txt,tx2,ty-u*.5-b);cx.fillStyle=col;cx.fillText(txt,tx2,ty-u*.5-b);}}
@@ -238,20 +238,20 @@ function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){let [key,flip]=sprPick(p,s
   if(fam==='smash'&&ph>.6&&ph<1.5){cx.strokeStyle='rgba(255,90,60,'+(.8*(1.5-ph))+')';cx.lineWidth=u*.1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by-1.9*u,u*1.1,Math.PI*1.15,Math.PI*1.85);cx.stroke();}}
 
 // 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
-function hint(p){const m=cfg.inp[p.num],mb=m==='mb',tc=touchOn&&m==='arrows',H=tc?'치기':m==='wasd'?'스페이스':'[',Sh=tc?'짧게':m==='wasd'?'V':']'; // 치기 / 짧게 (키보드·화면 버튼)
-  if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! '+Sh+' = 짧은 서브 · '+H+' = 롱 서브';
+function hint(p){const H=touchOn?'치기':keySet==='wasd'?'스페이스':'[',Sh=touchOn?'짧게':keySet==='wasd'?'V':']'; // 치기 / 짧게 (키보드·화면 버튼)
+  if(state==='serve'&&p===server)return '▼ 서브(허리 아래)! '+Sh+' = 짧은 서브 · '+H+' = 롱 서브';
   if(state==='serve'&&p===receiver)return '▼ 받을 준비! 서브가 오면 쳐요';
-  if(state==='rally'&&sh.serve&&receiver&&p!==receiver&&p.team===receiver.team)return '✋ 서브는 '+receiver.name+'가 받아요';
+  if(state==='rally'&&sh.serve&&receiver&&p!==receiver&&p.team===receiver.team)return '✋ 서브는 '+receiver.name+' 선수가 받아요';
   if(state!=='rally'||p!==resp||!sh.live||sh.lastTeam===p.team||!p.plan)return '';
   const k=heightKind(p.plan.y,p.plan.x),deep=Math.abs(p.plan.x)>SMASH_ZONE;
-  if(k==='high')return mb?(deep?'▼ 높은 공: 세게 = 클리어 · 살짝 = 드롭':'▼ 높은 공: 세게 = 스매시 · 살짝 = 드롭'):deep?'▼ 높은 공: '+H+' = 클리어 · '+Sh+' = 드롭':'▼ 높은 공: '+H+' = 스매시 · '+Sh+' = 드롭';
-  if(k==='mid')return mb?'▼ 세게 = 드라이브 · 살짝 = 푸시':'▼ '+H+' = 드라이브 · '+Sh+' = 푸시';
-  return mb?'▼ 낮은 공: 세게 = 리프트 · 살짝 = 헤어핀':'▼ 낮은 공: '+H+' = 리프트 · '+Sh+' = 헤어핀';}
+  if(k==='high')return deep?'▼ 높은 공: '+H+' = 클리어 · '+Sh+' = 드롭':'▼ 높은 공: '+H+' = 스매시 · '+Sh+' = 드롭';
+  if(k==='mid')return '▼ '+H+' = 드라이브 · '+Sh+' = 푸시';
+  return '▼ 낮은 공: '+H+' = 리프트 · '+Sh+' = 헤어핀';}
 // 사람 선수의 추천 자리: 바닥에 반투명 발자국 (복식에서 받을 사람이 아닐 때)
-function footprints(){if(state!=='rally')return;for(const p of P){if(!p.human||p===resp||!partnerOf(p))continue;const g=spotFor(p);if(Math.hypot(g.x-p.x,g.z-p.z)<.5)continue;
+function footprints(){if(state!=='rally')return;for(const p of P){if(!p.me||p===resp||!partnerOf(p))continue;const g=spotFor(p);if(Math.hypot(g.x-p.x,g.z-p.z)<.5)continue;
   const k=kz(g.x),c=TM[p.team].c;cx.save();cx.globalAlpha=.45+.2*Math.sin(performance.now()/250);cx.fillStyle=c;
   for(const s of[-1,1]){const fx2=SX(g.x,g.z+s*.12),fy=SY(g.x+(s>0?.08:-.08));cx.beginPath();cx.ellipse(fx2,fy,S*.07*k,S*.13*k*KZ,0,0,7);cx.fill();}
-  cx.font=Math.round(S*.26*k)+'px Jua';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(p.name+' 자리',SX(g.x,g.z),SY(g.x)+S*.32*k);cx.restore();}}
+  cx.font=Math.round(S*.26*k)+'px Jua';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText('내 자리',SX(g.x,g.z),SY(g.x)+S*.32*k);cx.restore();}}
 // 서브 때: 서버가 선 서비스 구역과 넣어야 할 대각선 서비스 구역을 표시
 function serveGuide(){if(state!=='serve'||!server)return;const B=serviceBox(),a=.25+.15*Math.sin(performance.now()/200);
   quad(gp(B.x0,B.z0),gp(B.x0,B.z1),gp(B.x1,B.z1),gp(B.x1,B.z0),'rgba(255,230,80,'+a+')','#ffd23f',2);

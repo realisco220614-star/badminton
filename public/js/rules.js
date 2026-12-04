@@ -9,9 +9,11 @@ const wz=(team,court,m)=>court*m*(team?-1:1);  // court +1 = 그 팀이 보기�
 const partnerOf=p=>P.find(q=>q.team===p.team&&q!==p);
 function lab(p,t){p.label=t;p.labelT=.9;}
 function burst(x,z,y,c,n){for(let i=0;i<n;i++)parts.push({x,z,y,vx:rnd(-2.5,2.5),vz:rnd(-2.5,2.5),vy:rnd(1.5,4.5),t:rnd(.3,.6),c});}
-function makePlayers(){const hs=HUMANS[cfg.kind][cfg.mode];let n=0;TM=teamsNow();
-  P=SEATS[cfg.kind].map(i=>{const team=i<2?0:1,human=hs.includes(i),num=human?++n:0,s=TM[team].s;
-    return {i,team,side:sideOf(team),human,num,name:human?num+'P':'컴퓨터',skin:SKIN[(i*3+1)%4],s,spd:s.spd,
+// ROSTER: 사람 선수 목록 [{seat, name, me(이 기기), conn(방장 기기에서: 그 선수의 연결), assist}]. 빈자리는 컴퓨터
+let ROSTER=[];
+function makePlayers(){let n=0;TM=teamsNow();
+  P=SEATS[cfg.kind].map(i=>{const team=i<2?0:1,r=ROSTER.find(r=>r.seat===i),human=!!r,num=human?++n:0,s=TM[team].s;
+    return {i,team,side:sideOf(team),human,num,me:!!(r&&r.me),conn:r&&r.conn||null,assist:r?r.assist!==false:true,name:human?r.name:'컴퓨터',skin:SKIN[(i*3+1)%4],s,spd:s.spd,
       reach:REACH*s.reach,top:TOP+(s.reach-1)*.6,jmp:JUMP*s.jump*s.jump, // 손이 닿는 거리·높이 (거목고 길고, 날개고 높다)
       x:0,z:0,y:0,vy:0,ground:true,act:0,intent:null,pose:null,poseT:0,poseD:.5,bh:false,split:0,toss:0,srvLong:false,anim:0,label:'',labelT:0,want:{},ai:{},plan:null,court:i%2?-1:1,fwd:false,back:false,rt:0};});}
 // ---------- 서브 ----------
@@ -56,16 +58,20 @@ function point(win,why){if(state!=='rally')return;score[win]++;state='point';stT
   say((why?why+' ':'')+T.s.e+' '+T.s.n+' 득점!'+(deuce?' (듀스)':''),1.8);sfx(880,.12,'square',.2);setTimeout(()=>sfx(660,.2,'square',.2),130);
   for(const p of P){if(p.human&&p.team===win)lab(p,'😆 좋아!');p.emo=p.team===win?0:1;p.emoT=2.2;} // 감정 표현: 이긴 쪽 기쁨, 진 쪽 아쉬움
   serveTeam=win;}
-function startMatch(){makePlayers();score=[0,0];serveTeam=0;lastServer=null;$('s0').textContent='0';$('s1').textContent='0';
+// 경기 시작 (혼자 연습·방장 기기). 방에 들어간 기기는 matchUI 만 부르고 화면은 방장에게서 받는다
+function startMatch(){makePlayers();score=[0,0];serveTeam=0;lastServer=null;fx.length=0;parts.length=0;newServe();matchUI();if(ONL.role==='host')netStart();}
+function matchUI(){$('s0').textContent=score[0];$('s1').textContent=score[1];
   $('goal').textContent=cfg.target+'점'+(cfg.deuce?' · 듀스':'');
   for(const t of[0,1]){$('n'+t).innerHTML='<img class="hudem" alt="">';$('n'+t).firstChild.src=emblemSrc(SCH.indexOf(TM[t].s));$('n'+t).append(TM[t].s.n);$('s'+t).style.background=TM[t].c;}
   ['menu','endOv','pauseOv'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.remove('hide');$('pauseBtn').classList.remove('hide');
-  paused=false;fx.length=0;parts.length=0;audio();
+  paused=false;audio();
   pretint(); // 학교 색 선수 그림을 미리 만들어 둔다 (경기 중 멈칫 없게)
-  newServe();touchUI();resize();}
-function endMatch(){state='end';const w=score[0]>score[1]?0:1;for(const p of P){p.emo=p.team===w?0:1;p.emoT=1e9;}const hs=P.filter(p=>p.human&&p.team===w);
+  touchUI();resize();}
+function endMatch(){state='end';const w=score[0]>score[1]?0:1;for(const p of P){p.emo=p.team===w?0:1;p.emoT=1e9;}endUI();}
+function endUI(){const w=score[0]>score[1]?0:1,hs=P.filter(p=>p.human&&p.team===w),me=meP(),cl=ONL.role==='client';
   $('endTitle').textContent=TM[w].s.e+' '+TM[w].s.n+' 우승!';$('endTitle').style.color=TM[w].c;
-  $('endSub').textContent=score[0]+' : '+score[1]+(hs.length?' · '+hs.map(p=>p.name).join(', ')+' 최고!':' · 다음엔 이길 수 있어요!');
+  $('endSub').textContent=score[0]+' : '+score[1]+(me?(me.team===w?' · 이겼어요! 최고!':' · 다음엔 이길 수 있어요!'):hs.length?' · '+hs.map(p=>p.name).join(', ')+' 최고!':'')+(cl?' · 방장이 다음 경기를 시작할 수 있어요':'');
+  $('againBtn').classList.toggle('hide',cl);$('homeBtn').textContent=ONL.role==='host'?'방으로 돌아가기':cl?'방 나가기':'처음으로';
   $('endOv').classList.remove('hide');touchUI();}
 
 // 학교 색 선수 그림 미리 만들기: 그림이 아직 안 받아졌으면 다 받아진 뒤 main.js 가 다시 부른다
