@@ -6,12 +6,18 @@ const say=(t,s)=>{msg=t;msgT=s;};
 const srvLongOf=p=>{const i=p.intent||{};return !!(p.back||i.back||i.sw&&i.sw.peak>=2600);};
 function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(p.human){[mx,mz]=humanMove(p);p.fwd=mx*-p.side>.5;p.back=mx*-p.side<-.5;p.rt=mz;} // 네트 쪽·뒤쪽·옆줄 쪽 (치기 방향)
-  const steer=g=>{if(!g)return;const dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz);if(d>.06){const k=Math.min(1,d/.3);mx=dx/d*k;mz=dz/d*k;}};
+  // 목표로 걷기. 셔틀콕 받을 자리(rcv)는 정확히, 그냥 서 있을 자리는 가까우면 멈춰 기다린다
+  // (자리는 셔틀콕 옆 위치에 따라 조금씩 움직여서, 매번 따라가면 제자리에서 꼼지락거린다: 0.2m 안이면 멈추고 0.45m 넘게 벌어지면 다시 간다)
+  const steer=g=>{if(!g)return;const dx=g.x-p.x,dz=g.z-p.z,d=Math.hypot(dx,dz),dead=g.rcv?.06:p.park?.45:.2;
+    if(d>dead){p.park=false;const k=Math.min(1,d/.3);mx=dx/d*k;mz=dz/d*k;}else if(!g.rcv)p.park=true;};
   if(state==='rally'){
     if(p.human){if(cfg.assist&&Math.hypot(mx,mz)<.15)steer(goalOf(p));} // 도우미: 손 안 대면 받을 자리·추천 자리로
     else if((p.ai.wait-=dt)<=0)steer(goalOf(p));
     if(!p.ground){mx*=.5;mz*=.5;}
     p.x+=mx*spd*dt;p.z+=mz*spd*dt;p.anim+=dt*Math.hypot(mx,mz)*11;}
+  // 그림용 움직임: 속도를 부드럽게 평균 내서 달리기/서기를 정한다 (1.1m/s 넘으면 달리기, 0.5m/s 아래면 서기). 방향도 옆으로 확실히 갈 때만 바꾼다
+  const v=state==='rally'?Math.hypot(mx,mz)*spd:0;p.vs=(p.vs||0)*.92+v*.08;p.vzs=(p.vzs||0)*.92+(state==='rally'?mz*spd:0)*.08;
+  p.run=p.ground&&(p.run?p.vs>.5:p.vs>1.1);if(Math.abs(p.vzs)>.7)p.face=Math.sign(p.vzs);
   p.x=p.side*clamp(p.x*p.side,.3,CT+1.3);p.z=clamp(p.z,-CW_D-1,CW_D+1);
   const w=p.want;p.want={};
   if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw};}

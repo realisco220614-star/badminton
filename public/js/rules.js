@@ -24,7 +24,7 @@ function newServe(){const st=serveTeam,par=score[st]%2===0?1:-1,tm=P.filter(p=>p
   lastServer=server;
   for(const p of P){const sv=p===server,rc=p===receiver,mine=p.team===st;
     p.x=p.side*(sv?SSL+.55:rc?SSL+1.25:mine?4.4:4.3);p.z=wz(p.team,sv||rc?par:-par,sv?.7:rc?.85:1.15);
-    p.y=0;p.vy=0;p.ground=true;p.act=0;p.pose=null;p.poseT=0;p.split=0;p.toss=0;p.intent=null;p.want={};p.ai={};p.plan=null;}
+    p.y=0;p.vy=0;p.ground=true;p.act=0;p.pose=null;p.poseT=0;p.split=0;p.toss=0;p.intent=null;p.vs=p.vzs=0;p.run=false;p.park=false;p.want={};p.ai={};p.plan=null;}
   if(cfg.kind==='double')for(const p of P)if(p!==server&&p!==receiver&&p.team===st)p.x=p.side*4.6;
   Object.assign(sh,{held:true,live:false,caught:false,cord:false,crossed:false,lastTeam:-1,shot:null,trail:[],land:null,path:[],vx:0,vy:0,vz:0,serve:false});
   server.srvLong=!server.human&&Math.random()<(cfg.kind==='single'?.45:.2); // 컴퓨터: 롱 서브? (단식은 자주, 복식은 주로 짧게)

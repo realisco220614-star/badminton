@@ -158,7 +158,7 @@ const ease=t=>t*t*(3-2*t),PI3=Math.PI*3;
 function frameOf(p,st,base){if(!st)return base;const S=STROKE[st.fam],seq=[S.h||base,S.b,S.c,S.f,base],ph=clamp(st.ph,-1,3),i=Math.min(3,Math.floor(ph+1)),t=ease(ph+1-i),A=seq[i],B=seq[i+1],o={};
   for(const k in A){let d=B[k]-A[k];if(k[0]==='r'||k[0]==='l'&&k!=='lg'){d=(d+PI3)%(2*Math.PI)-Math.PI;}o[k]=A[k]+d*t;}return o;} // 팔·라켓 각도는 가까운 쪽으로 돈다 (오버헤드 팔로스루는 머리 위를 넘어 반대쪽 아래로)
 function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.x,0),back=p.team===0,PI=Math.PI,rs=back?1:-1;
-  const moving=p.ground&&p._an!==undefined&&p._an!==p.anim;p._an=p.anim;if(p._z!==undefined&&Math.abs(p.z-p._z)>.002)p._dz=p.z-p._z;p._z=p.z;
+  const moving=!!p.run; // 달리기 그림 (main.js 에서 속도를 평균 내 정한다)
   const base=state==='rally'?BASE.ready:state==='serve'?(p===receiver?BASE.recv:p===server?BASE.idle:BASE.ready):BASE.idle;
   const st=phaseOf(p),F=frameOf(p,st,base),fam=st?st.fam:'',ph=st?st.ph:-1;
   const hop=p.split>0?Math.sin(PI*(1-p.split/.22))*.12:0,by=gy-p.y*S*KH*k-hop*u; // 스플릿 스텝: 상대가 치는 순간 살짝 뛴다
@@ -214,7 +214,7 @@ function drawTag(p,T,bx,ty,u){
 const SPR_STEP={over:[-.5,0,.6,1.4,2.2,2.85],smash:[-.6,-.2,.4,.95,1.7,2.7],lift:[-.5,0,.6,1.4,2.2,2.85],drive:[-.5,.3,.85,1.6,2.6],net:[-.5,.5,1.5,2.7]};
 function sprBase(p,back,moving){const v=back?'B':'F';
   if(state==='rally'){if(back&&p.split>.11)return ['ready_B1',false];if(back&&p.split>0)return ['ready_B2',false];
-    if(moving)return back?['ready_B3',(p._dz||0)<0]:['lift_F0',(p._dz||0)>0];return back?['ready_B0',false]:['lift_F0',false];}
+    if(moving)return back?['ready_B3',p.face<0]:['lift_F0',p.face>0];return back?['ready_B0',false]:['lift_F0',false];}
   if(state==='serve'){if(p===server)return ['lift_'+v+'0',false];if(p===receiver)return back?['ready_B0',false]:['lift_F0',false];}
   return ['idle_'+v+'0',false];}
 function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',bh=fam.endsWith('B');let set=fam.replace(/B$/,''),steps;

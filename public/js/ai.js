@@ -32,7 +32,7 @@ function spotFor(p){const q=partnerOf(p),side=p.side,sz=clamp(sh.z,-2,2);
     return front?{x:side*2.1,z:sz*.45}:{x:side*4.7,z:sz*.35};}
   const left=p.z<q.z||p.z===q.z&&p.i<q.i;return {x:side*3.7,z:left?-1.45:1.45};}
 // 이 선수가 지금 갈 곳: 받을 사람이면 받을 자리, 아니면 자리 잡기
-function goalOf(p){if(state!=='rally')return null;if(p===resp&&sh.live&&!p.ai.leave&&sh.lastTeam!==p.team&&p.plan)return {x:p.plan.x-p.side*.15,z:p.plan.z};return spotFor(p);}
+function goalOf(p){if(state!=='rally')return null;if(p===resp&&sh.live&&!p.ai.leave&&sh.lastTeam!==p.team&&p.plan)return {x:p.plan.x-p.side*.15,z:p.plan.z,rcv:true};return spotFor(p);}
 // 컴퓨터가 칠 때: 높은 공 → 스매시(앞) / 상대가 뒤에 있으면 드롭, 앞에 있으면 클리어 · 중간 → 드라이브·푸시 · 낮은 공 → 헤어핀(상대가 뒤에) / 리프트
 function aiShot(p){const Lv=LV[cfg.lv],opp=P.filter(q=>q.team!==p.team),k=heightKind(sh.y,sh.x),deep=Math.abs(p.x)>SMASH_ZONE,r=Math.random();
   const oppFront=opp.some(q=>Math.abs(q.x)<2.7),oppBack=opp.every(q=>Math.abs(q.x)>3.3);let key,back=false;
