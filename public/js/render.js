@@ -2,7 +2,7 @@
 const cv=$('cv');let cx=cv.getContext('2d');
 // (흔들림 shake·섬광 flash·가운데 글 msg·효과 fx 는 main.js)
 // ---------- 좌표 변환: 먼 쪽(위)일수록 작게 ----------
-const PK=.028,KZ=.82,KH=.62; // 원근: 멀수록 줄어드는 정도, 바닥 길이·높이를 화면 세로로 줄이는 비율
+const PK=.028,KZ=.64,KH=.62; // 원근: 멀수록 줄어드는 정도, 바닥 길이·높이를 화면 세로로 줄이는 비율
 let W=0,H=0,S=30,CX=0,CY=0;    // 화면 크기, 1m 의 화면 크기(px), 네트 가운데 바닥의 화면 위치
 const kz=x=>1-x*PK,SX=(x,z)=>CX+z*S*kz(x),SY=(x,h)=>CY-x*S*KZ-(h||0)*S*KH*kz(x);
 const gp=(x,z,h)=>[SX(x,z),SY(x,h||0)];
@@ -11,8 +11,8 @@ const WALL=CT+2.1; // 체육관 벽(관중석 아래)이 있는 자리
 // 화면 맞추기: 코트 전체 + 위쪽 관중석 + 양옆 깃발이 잘리지 않게. 아래는 터치 버튼·시험 패널 자리를 비운다
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
   const top=state==='menu'?18:58,bot=touchOn?(W<H?150:20):18;
-  const head=3.4,foot=1.2,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위)
-  S=Math.min(W/9.9,(H-top-bot)/h);CX=W/2;CY=top+(CT*KZ+head)*S+Math.max(0,(H-top-bot-h*S)/2);joyHome();}
+  const head=2.4,foot=1.1,h=CT*2*KZ+head+foot; // 화면 세로에 들어가야 할 길이(m 단위): 먼 끝선 위 선수 머리·이름표, 가까운 끝선 뒤 선수 발
+  S=Math.min(W/8.6,(H-top-bot)/h);CX=W/2;CY=top+(CT*KZ+head)*S+Math.max(0,(H-top-bot-h*S)/2);joyHome();}
 addEventListener('resize',resize);
 // 지금 경기하는 두 학교 (메뉴에서는 고른 학교)
 const teamsNow=()=>TM.length?TM:[0,1].map(t=>{const s=SCH[cfg.sch[t]],away=t===1&&cfg.sch[0]===cfg.sch[1];return {s,c:away?s.d:s.c,d:away?s.c:s.d};});
@@ -54,7 +54,7 @@ function scene(){const T=teamsNow(),wy=SY(WALL);
     cx.fillStyle=T[t].c;cx.fillRect(bx,by,bw,bh);cx.fillStyle=T[t].d;cx.fillRect(bx,by+bh*.8,bw,bh*.2);
     cx.font=Math.round(bh*.5)+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(T[t].s.e+' '+T[t].s.n+' 화이팅!',bx+bw/2,by+bh*.42);}}
   // 학교 깃발 (양쪽 옆줄 밖, 자기 팀 쪽)
-  for(const t of[0,1])for(let k=0;k<2;k++){const x=(t?1:-1)*(1.8+k*3.2);for(const s of[-1,1]){const z=s*(CW_D+.8),a=gp(x,z),h=1.05*S*kz(x),w=S*.8*kz(x),em='emblem'+SCH.indexOf(T[t].s);
+  for(const t of[0,1])for(let k=0;k<2;k++){const x=(t?1:-1)*(1.8+k*3.2);for(const s of[-1,1]){const zz=Math.min(CW_D+.8,W/2/(S*kz(x))-.55);if(zz<CW_D+.4)continue;const z=s*zz,a=gp(x,z),h=1.05*S*kz(x),w=S*.8*kz(x),em='emblem'+SCH.indexOf(T[t].s);
     if(imgOk(em)){const ew=w*1.25,eh=ew*1.09;cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(a[0],a[1],ew*.45,ew*.14,0,0,7);cx.fill();cx.drawImage(IMG[em],a[0]-ew/2,a[1]-eh,ew,eh);continue;} // 학교 마크 세움판
     cx.fillStyle='rgba(0,0,0,.15)';cx.fillRect(a[0]-w/2+3,a[1]-h+3,w,h);cx.fillStyle=T[t].c;cx.fillRect(a[0]-w/2,a[1]-h,w,h);cx.fillStyle=T[t].d;cx.fillRect(a[0]-w/2,a[1]-h*.22,w,h*.22);
     cx.font=Math.round(S*.4*kz(x))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(T[t].s.e,a[0],a[1]-h*.6);}}
@@ -169,7 +169,7 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
   const limb=(a,w,c1,c2)=>{seg(a[0],a[1],a[2],a[3],w+.06,OL);seg(a[2],a[3],a[4],a[5],w*.85+.06,OL);seg(a[0],a[1],a[2],a[3],w,c1);seg(a[2],a[3],a[4],a[5],w*.85,c2);cx.fillStyle=p.skin;cx.beginPath();cx.arc(a[4],a[5],.07*u,0,7);cx.fill();};
   // 그림자 + 칠 수 있을 때 발밑 고리 (사람 선수만: "지금!")
   cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*(.42+F.lg*.12),u*.16,0,0,7);cx.fill();
-  if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&canReach(p,.15)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
+  if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&(canReach(p,.15)||highWait(p)>0&&highWait(p)<.25&&Math.hypot(sh.x-p.x,sh.z-p.z)<p.reach+.4)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
   if(sprReady()){drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving);drawTag(p,T,bx,by-2.55*u,u);return;}
   // 다리: 무릎 굽힘·런지(라켓 쪽 발을 네트 쪽으로 크게)·달리기·점프(스매시는 공중에서 다리 바꾸기)
   const run=Math.sin(p.anim),hip=.74-F.cr-F.lg*.1+(hop?.0:0),sh2=hip+.6,hc=sh2+.36,fw=back?.26:-.16,sc=clamp(ph-.5,0,1);

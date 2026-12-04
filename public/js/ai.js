@@ -4,6 +4,9 @@ const pSpd=p=>(p.human?HSPD:LV[cfg.lv].spd)*p.spd;
 // 손(라켓)이 셔틀콕에 닿는가: 내 코트 쪽이고, 옆으로 reach 안, 높이는 바닥 조금 위 ~ 점프해서 닿는 높이
 function canReach(p,extra){if(!sh.live||sh.noHit>0||sh.x*p.side<-.05)return false;
   return Math.hypot(sh.x-p.x,sh.z-p.z)<p.reach+(extra||0)&&sh.y<=p.top+p.jmp+p.y&&sh.y>=.05;}
+// 높은 공이 아직 손보다 높을 때: 손이 닿는 높이로 내려올 때까지 남은 시간(초). 내 쪽으로 오는 높은 공이 아니거나 1초보다 멀면 0
+function highWait(p){if(state!=='rally'||!sh.live||sh.lastTeam===p.team||sh.y<=p.top+p.jmp)return 0;
+  for(const q of sh.path){if(q.t<=sh.t)continue;if(q.t-sh.t>1)return 0;if(q.y<=p.top+p.jmp&&q.x*p.side>.9)return q.t-sh.t;}return 0;}
 // 어디서 받을까: 날아올 길 위에서 "제때 갈 수 있는 가장 이른 점" (높은 공은 높을 때 → 공격 기회)
 function planFor(p){const path=sh.path,spd=pSpd(p),react=p.human?.05:LV[cfg.lv].react,cw=cwNow();let first=null;
   for(const q of path){if(q.t<=sh.t||q.x*p.side<.9||Math.abs(q.x)>CT+.8||Math.abs(q.z)>cw+.9||q.y>p.top+p.jmp-.05)continue;
