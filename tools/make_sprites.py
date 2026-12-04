@@ -9,13 +9,6 @@ SRCS=sys.argv[1:]; ROOT=os.path.join(os.path.dirname(__file__),'..','public'); O
 REF=240   # 게임 그림의 사람 키(픽셀)
 # 이름, 파일, 줄 수, 칸 수, 줄별 방향(F 앞모습/B 뒷모습/None 안 씀), 칸별 사용(None 이면 모두), 시트의 사람 키(픽셀, 원본)
 SETS=[
- ('idle', 'a_clean_png_style_character_turnaround_on_a_transp.png',1,3,['F'],{0:('F',0),2:('B',0)},709),
- ('over', 'a_clean_anime_style_sprite_sequence_on_a_transpare.png',1,5,['F'],None,512),
- ('over', 'a_clean_transparent_background_sprite_sheet_style.png',1,5,['B'],None,484),
- ('smash','a_clean_png_illustration_sprite_sheet_on_a_transpa.png',1,5,['F'],None,493),
- ('lift', 'a_clean_high_resolution_comic_anime_style_illustr.png',2,5,['F','B'],None,326),
- ('drive','a_clean_png_style_sprite_sheet_on_transparent_chec.png',2,4,['F','B'],None,330),
- ('ready','a_clean_transparent_png_sprite_sheet_with_four_sid.png',1,4,['B'],None,551),
  # 2차 추가분: 마젠타 배경 + 왼쪽에 이름표 칸(버림), 해상도가 낮고 노랑이 레몬색이라 귤색으로 맞춘다
  ('smash','점프스매시_뒷모습_5칸.png',1,5,['B'],None,152,'m'),
  ('ready','준비자세_스플릿스텝_달리기_앞모습_4칸.png',1,4,['F'],None,152,'m'),
@@ -166,6 +159,58 @@ def feet(key,donor,hs=26,ov=6):
     low=al[int(H*.93):,xs.min():xs.max()+1]; fx=float(np.where(low)[1].mean())
     im=Image.fromarray(out,'RGBA'); im.save(os.path.join(OUT,key+'.webp'),'WEBP',quality=78,method=6)
     man[key]=[im.width,im.height,round(fx,1)]; print('feet',key,im.size)
+# ---------- 3차: 1차 동작을 2차 그림체로 다시 그린 통합 시트 한 장 (5줄) ----------
+GRID_FILE='배드민턴_1-9_통합_스프라이트_시트.png'
+GRID=[[('idle','F',1),('idle','B',1),('ready','B',4)],[('over','F',5),('over','B',5)],[('smash','F',5),('lift','F',5)],
+      [('lift','B',5),('drive','F',4)],[('drive','B',4)]]
+FLIP=['over_B1','over_B3','drive_B0','lift_F0','lift_F1','lift_F2','lift_F3','lift_F4','drive_F1','drive_F2','drive_F3'] # 라켓이 왼손에 그려진 칸: 좌우 뒤집기
+HEAD=94   # 3차 그림 머리(머리카락) 너비(게임 그림 픽셀). 줄마다 크기가 달라 머리 너비로 맞춘다. 3차는 몸이 더 짧아 2차 머리(78)보다 조금 크게 해 키를 2차와 비슷하게
+def headw(s):
+    a=s.astype(int); al=a[...,3]>120; d=al&(a[...,:3].max(2)<75); e=d.copy()
+    for dy,dx in ((1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,2),(0,-2)): e&=np.roll(np.roll(d,dy,0),dx,1)
+    e[int(a.shape[0]*.45):]=False; xs=np.where(e.sum(0)>2)[0]; return xs.max()-xs.min()+1 if len(xs) else 0
+def unfx(s):
+    # 몸에서 떨어진 흰 효과선 지우기
+    m=s[...,3]>40; lab,k=comps(m); area=np.bincount(lab.ravel())[1:]; big=np.argmax(area)+1
+    for c in range(1,k+1):
+        if c!=big and s[lab==c][:,:3].astype(int).min(1).mean()>165: s[lab==c,3]=0
+    return s
+def num_fix(s):
+    # 뒤집은 뒷모습: 등번호 "1"(노랑 상의 안에 둘러싸인 어두운 덩어리)만 다시 뒤집어 바로 세운다
+    a=s.astype(int); al=a[...,3]>120
+    yel=al&(a[...,0]>170)&(a[...,1]>110)&(a[...,2]<100)&(a[...,0]-a[...,2]>110)
+    lab,k=comps(al&(a[...,:3].max(2)<110)); best=None
+    for c in range(1,k+1):
+        ys,xs=np.where(lab==c); ar=len(xs)
+        if ar<25 or ar>900: continue
+        y0,y1,x0,x1=ys.min()-3,ys.max()+3,xs.min()-3,xs.max()+3
+        if y0<0 or x0<0 or y1>=s.shape[0] or x1>=s.shape[1]: continue
+        ring=np.concatenate([yel[y0,x0:x1+1],yel[y1,x0:x1+1],yel[y0:y1+1,x0],yel[y0:y1+1,x1]])
+        if ring.mean()>.75 and (best is None or ar>best[0]): best=(ar,y0,y1,x0,x1)
+    if best: _,y0,y1,x0,x1=best; s[y0:y1+1,x0:x1+1]=s[y0:y1+1,x0:x1+1][:,::-1].copy()
+    return s
+try: gpath=find(GRID_FILE)
+except FileNotFoundError: gpath=None
+if gpath:
+    a=magenta(Image.open(gpath)); al=a[...,3]>40; fr={}
+    for (y0,y1),row in zip(groups(al.any(axis=1),len(GRID)),GRID):
+        subs=iter(split2d(a[y0:y1],sum(c for _,_,c in row)))
+        for nm,d,c in row:
+            for j in range(c):
+                sub=next(subs); m=sub[...,3]>40; ys,xs=np.where(m); fr[f'{nm}_{d}{j}']=unfx(sub[ys.min():ys.max()+1,xs.min():xs.max()+1].copy())
+    for k in FLIP:
+        fr[k]=fr[k][:,::-1].copy()
+        if '_B' in k and k!='over_B1': fr[k]=num_fix(fr[k])
+    # 스플릿 스텝 뒷모습: 왼손에 하나 더 그려진 라켓 지우기 (상의 왼쪽 끝보다 왼쪽, 손 위)
+    s2=fr['ready_B1']; t=s2.astype(int); yel=(t[...,3]>120)&(t[...,0]>180)&(t[...,1]>120)&(t[...,2]<90)
+    ys,xs=np.where(yel); yy,xx=np.mgrid[:s2.shape[0],:s2.shape[1]]; s2[(xx<xs.min()+8)&(yy<ys.max()-35),3]=0
+    for nm in dict.fromkeys(k[:-1] for k in fr):
+        ks=[k for k in fr if k[:-1]==nm]; sc=HEAD/float(np.median([headw(fr[k]) for k in ks]))
+        for k in ks:
+            sub=fr[k]; m=sub[...,3]>40; ys,xs=np.where(m); sub=sub[ys.min():ys.max()+1,xs.min():xs.max()+1]; m=sub[...,3]>40; h,w=m.shape
+            fx=float(np.where(m[int(h*.93):])[1].mean())
+            im=Image.fromarray(sub,'RGBA').resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
+            im.save(os.path.join(OUT,k+'.webp'),'WEBP',quality=78,method=6); man[k]=[im.width,im.height,round(fx*sc,1)]; print(k,im.size,round(sc,2))
 if 'emo_B0' in man: feet('emo_B0','emo_B2'); feet('emo_F0','emo_F2')
 if 'drivebh_F2' in man:  # 백핸드 드라이브 앞모습 3칸: 라켓에 겹쳐 그려진 셔틀콕 지우기
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from fix_racket import fix
