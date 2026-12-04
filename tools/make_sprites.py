@@ -76,6 +76,35 @@ def groups(mask1d,n):
     while len(segs)>n:  # 가장 가까운 두 덩어리를 합친다 (효과선·작은 조각)
         k=min(range(len(segs)-1),key=lambda i:segs[i+1][0]-segs[i][1]); segs[k:k+2]=[[segs[k][0],segs[k+1][1]]]
     return segs
+def comps(m):
+    # 8방향으로 이어진 덩어리 번호 매기기
+    lab=np.zeros(m.shape,int); h,w=m.shape; n=0
+    for y0,x0 in zip(*np.where(m)):
+        if lab[y0,x0]: continue
+        n+=1; lab[y0,x0]=n; q=deque([(y0,x0)])
+        while q:
+            y,x=q.popleft()
+            for dy in (-1,0,1):
+                for dx in (-1,0,1):
+                    ny,nx=y+dy,x+dx
+                    if 0<=ny<h and 0<=nx<w and m[ny,nx] and not lab[ny,nx]: lab[ny,nx]=n; q.append((ny,nx))
+    return lab,n
+def split2d(a,n):
+    # 2차 시트: 가장 큰 덩어리 n개를 사람으로 보고, 작은 조각(떨어진 라켓 머리·효과선)은 실제 거리가 가장 가까운 사람에게 붙인다
+    m=a[...,3]>40; lab,k=comps(m); area=np.bincount(lab.ravel())[1:]
+    seeds=sorted(np.argsort(-area)[:n]+1,key=lambda c:np.where(lab==c)[1].mean())
+    sp=[np.stack(np.where(lab==c),1)[::7].astype(float) for c in seeds]; own=np.zeros(k+1,int)
+    for i,c in enumerate(seeds): own[c]=i
+    for c in range(1,k+1):
+        if c in seeds: continue
+        p=np.stack(np.where(lab==c),1)[::3].astype(float)
+        if area[c-1]<12: own[c]=-1; continue   # 티끌은 버림
+        own[c]=int(np.argmin([np.sqrt(((p[:,None]-q[None])**2).sum(-1)).min() for q in sp]))
+    out=[]
+    for i in range(n):
+        keep=(own[lab]==i)&m; b=a.copy(); b[...,3]=np.where(keep,b[...,3],0)
+        ys,xs=np.where(keep); out.append(b[:,xs.min():xs.max()+1])
+    return out
 man={}
 for name,fn,rows,cols,dirs,pick,href,*opt in SETS:
     mg='m' in opt; a=magenta(Image.open(find(fn))) if mg else alpha_of(Image.open(find(fn))); al=a[...,3]>40
@@ -95,16 +124,51 @@ for name,fn,rows,cols,dirs,pick,href,*opt in SETS:
         cut.append(x1); return [[cut[i],cut[i+1]] for i in range(n)]
     for r,(y0,y1) in enumerate(groups(al.any(axis=1),rows)):
         d=dirs[r]
-        for c,(x0,x1) in enumerate(cells(al[y0:y1],cols)):
+        subs=split2d(a[y0:y1],cols) if mg else [a[y0:y1,x0:x1] for x0,x1 in cells(al[y0:y1],cols)]
+        for c,sub in enumerate(subs):
             if pick is not None:
                 if c not in pick: continue
                 d,idx=pick[c]
             else: idx=c
-            sub=a[y0:y1,x0:x1]; m=sub[...,3]>40; ys,xs=np.where(m)
+            m=sub[...,3]>40; ys,xs=np.where(m)
             sub=sub[ys.min():ys.max()+1,xs.min():xs.max()+1]; m=sub[...,3]>40; h,w=m.shape
             low=m[int(h*.93):]; fx=float(np.where(low)[1].mean())   # 발 가운데
             sc=REF/href; im=Image.fromarray(sub,'RGBA').resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
             key=f'{name}_{d}{idx}'; im.save(os.path.join(OUT,key+'.webp'),'WEBP',quality=78,method=6)
             man[key]=[im.width,im.height,round(fx*sc,1)]; print(key,im.size)
+def legs(al,y):
+    xs=np.where(al[y])[0]; segs=[]; s=xs[0]; p=xs[0]
+    for x in xs[1:]:
+        if x>p+3: segs.append((s,p)); s=x
+        p=x
+    segs.append((s,p)); segs=sorted(segs,key=lambda t:t[1]-t[0])[-2:]; return sorted(segs)
+def feet(key,donor,hs=26,ov=6):
+    # 원본에서 발목 아래가 잘린 그림: 같은 묶음의 다른 그림에서 발목·신발을 가져와 다리 끝에 이어 붙인다
+    T=np.array(Image.open(os.path.join(OUT,key+'.webp')).convert('RGBA')); D=np.array(Image.open(os.path.join(OUT,donor+'.webp')).convert('RGBA'))
+    ta=T[...,3]>40; da=D[...,3]>40; h,w=ta.shape; dh=D.shape[0]
+    tl=legs(ta,h-2); dl=legs(da,dh-hs)    # 다리 끝(목표)과 기증 그림의 발목 위치
+    H=h+hs-ov; pad=20; out=np.zeros((H,w+2*pad,4),np.uint8); out[:h,pad:pad+w]=T
+    for (t0,t1),(d0,d1) in zip(tl,dl):
+        # 기증 그림의 그 다리 아래 부분(발목~신발)만 잘라 옮긴다
+        mid=(d0+d1)//2; half=max(d1-d0,30)
+        x0=max(0,mid-half); x1=min(D.shape[1],mid+half); strip=D[dh-hs:,x0:x1].copy()
+        other=[s for s in dl if s!=(d0,d1)][0]; oc=(other[0]+other[1])//2
+        if oc<mid: strip[:,:max(0,(oc+d0)//2-x0+4)][...,3]=0
+        else: strip[:,max(0,(oc+d1)//2-x0-4):][...,3]=0
+        dx=pad+(t0+t1)//2-mid; y=h-ov
+        for yy in range(hs):
+            for xx in range(x1-x0):
+                aa=strip[yy,xx,3]
+                if aa<10: continue
+                X=dx+x0+xx
+                if 0<=X<out.shape[1]: out[y+yy,X]=strip[yy,xx] if yy>=ov or out[y+yy,X,3]<200 else out[y+yy,X]
+    al=out[...,3]>40; xs=np.where(al.any(0))[0]; out=out[:,xs.min():xs.max()+1]
+    low=al[int(H*.93):,xs.min():xs.max()+1]; fx=float(np.where(low)[1].mean())
+    im=Image.fromarray(out,'RGBA'); im.save(os.path.join(OUT,key+'.webp'),'WEBP',quality=78,method=6)
+    man[key]=[im.width,im.height,round(fx,1)]; print('feet',key,im.size)
+if 'emo_B0' in man: feet('emo_B0','emo_B2'); feet('emo_F0','emo_F2')
+if 'drivebh_F2' in man:  # 백핸드 드라이브 앞모습 3칸: 라켓에 겹쳐 그려진 셔틀콕 지우기
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from fix_racket import fix
+    p=os.path.join(OUT,'drivebh_F2.webp'); fix(p,p,(222,146,256,174),206)
 js='// sprites.js — tools/make_sprites.py 가 만든 선수 그림 위치표: 이름 → [너비, 높이, 발 가운데 x] (사람 키 '+str(REF)+'px 기준)\nconst SPR_REF='+str(REF)+',SPR='+json.dumps(man,separators=(',',':'))+';\n'
 open(os.path.join(ROOT,'js','sprites.js'),'w',encoding='utf-8').write(js)

@@ -257,7 +257,7 @@ function draw(){cx.save();if(shake>0)cx.translate(rnd(-1,1)*shake*30,rnd(-1,1)*s
   for(const q of parts)items.push({x:q.x,d:()=>{cx.fillStyle=q.c;cx.fillRect(SX(q.x,q.z)-3,SY(q.x,q.y)-3,6,6);}});
   items.sort((a,b)=>b.x-a.x);let netDone=false;for(const o of items){if(!netDone&&o.x<0){netDraw();netDone=true;}o.d();}if(!netDone)netDraw();
   for(const f of fx)if(f.k!=='mark')drawFx(f);
-  if(flash>0){cx.fillStyle='rgba(255,40,30,'+(flash*1.1)+')';cx.fillRect(-50,-50,W+100,H+100);} // 스매시 빨간 섬광
+  if(flash>0){cx.fillStyle='rgba(255,40,30,'+(flash*.75)+')';cx.fillRect(-50,-50,W+100,H+100);} // 스매시 빨간 섬광
   if(msgT>0&&msg){cx.font=Math.round(Math.min(S*.8,W/13))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=7;
     cx.globalAlpha=Math.min(1,msgT*3);cx.strokeStyle='#2a2350';cx.strokeText(msg,W/2,SY(0,4.6));cx.fillStyle='#fff';cx.fillText(msg,W/2,SY(0,4.6));cx.globalAlpha=1;}
   cx.restore();}

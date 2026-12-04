@@ -16,8 +16,10 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
     if(!p.ground){mx*=.5;mz*=.5;}
     p.x+=mx*spd*dt;p.z+=mz*spd*dt;p.anim+=dt*Math.hypot(mx,mz)*11;}
   // 그림용 움직임: 속도를 부드럽게 평균 내서 달리기/서기를 정한다 (1.1m/s 넘으면 달리기, 0.5m/s 아래면 서기). 방향도 옆으로 확실히 갈 때만 바꾼다
-  const v=state==='rally'?Math.hypot(mx,mz)*spd:0;p.vs=(p.vs||0)*.92+v*.08;p.vzs=(p.vzs||0)*.92+(state==='rally'?mz*spd:0)*.08;
-  p.run=p.ground&&(p.run?p.vs>.5:p.vs>1.1);if(Math.abs(p.vzs)>.7)p.face=Math.sign(p.vzs);
+  // 달리기 그림: 속도를 0.15초 동안 평균 내고, 그림이 바뀌면 0.25초는 그대로 둔다 (제자리에서 그림이 깜빡이지 않게)
+  const v=state==='rally'?Math.hypot(mx,mz)*spd:0,sm=1-Math.exp(-dt/.15);p.vs=(p.vs||0)+(v-(p.vs||0))*sm;p.vzs=(p.vzs||0)+((state==='rally'?mz*spd:0)-(p.vzs||0))*sm;
+  const want=p.run?p.vs>.5:p.vs>1.1;p.runHold=(p.runHold||0)-dt;if(want!==!!p.run&&p.runHold<=0){p.run=want;p.runHold=.25;}
+  if(Math.abs(p.vzs)>.7&&Math.sign(p.vzs)!==p.face&&p.runHold<=0){p.face=Math.sign(p.vzs);p.runHold=.25;}
   p.x=p.side*clamp(p.x*p.side,.3,CT+1.3);p.z=clamp(p.z,-CW_D-1,CW_D+1);
   const w=p.want;p.want={};
   if(w.hit&&p.human){p.act=HIT_WIN;const sw=w.swing;p.intent={fwd:p.fwd,back:p.back,rt:p.rt,sw};}

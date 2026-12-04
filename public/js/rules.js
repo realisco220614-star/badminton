@@ -24,7 +24,7 @@ function newServe(){const st=serveTeam,par=score[st]%2===0?1:-1,tm=P.filter(p=>p
   lastServer=server;
   for(const p of P){const sv=p===server,rc=p===receiver,mine=p.team===st;
     p.x=p.side*(sv?SSL+.55:rc?SSL+1.25:mine?4.4:4.3);p.z=wz(p.team,sv||rc?par:-par,sv?.7:rc?.85:1.15);
-    p.y=0;p.vy=0;p.ground=true;p.act=0;p.pose=null;p.poseT=0;p.split=0;p.toss=0;p.intent=null;p.emoT=0;p.vs=p.vzs=0;p.run=false;p.park=false;p.want={};p.ai={};p.plan=null;}
+    p.y=0;p.vy=0;p.ground=true;p.act=0;p.pose=null;p.poseT=0;p.split=0;p.toss=0;p.intent=null;p.emoT=0;p.vs=p.vzs=0;p.run=false;p.runHold=0;p.park=false;p.want={};p.ai={};p.plan=null;}
   if(cfg.kind==='double')for(const p of P)if(p!==server&&p!==receiver&&p.team===st)p.x=p.side*4.6;
   Object.assign(sh,{held:true,live:false,caught:false,cord:false,crossed:false,lastTeam:-1,shot:null,trail:[],land:null,path:[],vx:0,vy:0,vz:0,serve:false});
   server.srvLong=!server.human&&Math.random()<(cfg.kind==='single'?.45:.2); // 컴퓨터: 롱 서브? (단식은 자주, 복식은 주로 짧게)
@@ -54,7 +54,7 @@ function won(t){const a=score[t],b=score[1-t];if(a<cfg.target)return false;if(!c
 function point(win,why){if(state!=='rally')return;score[win]++;state='point';stT=1.9;resp=null;$('s0').textContent=score[0];$('s1').textContent=score[1];
   const T=TM[win],deuce=cfg.deuce&&score[0]>=cfg.target-1&&score[1]>=cfg.target-1&&!won(win);
   say((why?why+' ':'')+T.s.e+' '+T.s.n+' 득점!'+(deuce?' (듀스)':''),1.8);sfx(880,.12,'square',.2);setTimeout(()=>sfx(660,.2,'square',.2),130);
-  for(const p of P){if(p.human&&p.team===win)lab(p,'😆 좋아!');p.emo=p.team===win?0:1;p.emoT=1.7;} // 감정 표현: 이긴 쪽 기쁨, 진 쪽 아쉬움
+  for(const p of P){if(p.human&&p.team===win)lab(p,'😆 좋아!');p.emo=p.team===win?0:1;p.emoT=2.2;} // 감정 표현: 이긴 쪽 기쁨, 진 쪽 아쉬움
   serveTeam=win;}
 function startMatch(){makePlayers();score=[0,0];serveTeam=0;lastServer=null;$('s0').textContent='0';$('s1').textContent='0';
   $('goal').textContent=cfg.target+'점'+(cfg.deuce?' · 듀스':'');
