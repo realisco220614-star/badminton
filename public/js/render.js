@@ -178,7 +178,8 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
   // 그림자 + 칠 수 있을 때 발밑 고리 (이 기기의 선수만: "지금!")
   cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*(.42+F.lg*.12),u*.16,0,0,7);cx.fill();
   if(p.me&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&(canReach(p,.15)||highWait(p)>0&&highWait(p)<.25&&Math.hypot(sh.x-p.x,sh.z-p.z)<p.reach+.4)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
-  if(sprReady()){drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving);drawTag(p,T,bx,by-2.55*u,u);return;}
+  // 그림이 한두 장 아직 안 받아졌어도 받아진 그림으로 그린다 (예전에는 하나라도 없으면 모두 코드 그림 = 비치발리볼 같은 그림이 됐다)
+  if(sprOk(back?'ready_B0':'ready_F0')||sprOk(back?'idle_B0':'idle_F0')){drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving);drawTag(p,T,bx,by-2.55*u,u);return;}
   // 다리: 무릎 굽힘·런지(라켓 쪽 발을 네트 쪽으로 크게)·달리기·점프(스매시는 공중에서 다리 바꾸기)
   const run=Math.sin(p.anim),hip=.74-F.cr-F.lg*.1+(hop?.0:0),sh2=hip+.6,hc=sh2+.36,fw=back?.26:-.16,sc=clamp(ph-.5,0,1);
   for(const s of[-1,1]){const rl=s===rs;let lift=!p.ground?(fam==='smash'?(rl?.3-.24*sc:.06+.24*sc):(s<0?.22:.1)):moving?Math.max(0,run*s)*.16:0;
@@ -233,7 +234,7 @@ function sprBase(p,back,moving){const v=back?'B':'F';
 function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',set=SPR_SET[fam],steps=SPR_STEP[set],flip=false;
   if(st&&steps&&ph>=steps[0]&&ph<steps[steps.length-1]){let i=0;while(i<steps.length-2&&ph>=steps[i+1])i++;return [set+'_'+v+i,flip];}
   return sprBase(p,back,moving);}
-function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){let [key,flip]=sprPick(p,st,fam,ph,back,moving);key=SPR_ALIAS[key]||key;const m=SPR[key],im=sprTint(key,T.c,T.d),sc=1.85*S*k/SPR_REF,w=m[0]*sc,h=m[1]*sc,ax=m[2]*sc;
+function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){let [key,flip]=sprPick(p,st,fam,ph,back,moving);const v=back?'B':'F';key=[key,'ready_'+v+'0','idle_'+v+'0'].find(sprOk);key=SPR_ALIAS[key]||key; /* 그 칸 그림이 아직 없으면 준비·서 있는 자세로 */const m=SPR[key],im=sprTint(key,T.c,T.d),sc=1.85*S*k/SPR_REF,w=m[0]*sc,h=m[1]*sc,ax=m[2]*sc;
   cx.save();if(flip){cx.translate(bx,0);cx.scale(-1,1);cx.translate(-bx,0);}cx.drawImage(im,bx-ax,by-h,w,h);cx.restore();
   if(fam==='smash'&&ph>.6&&ph<1.5){cx.strokeStyle='rgba(255,90,60,'+(.8*(1.5-ph))+')';cx.lineWidth=u*.1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by-1.9*u,u*1.1,Math.PI*1.15,Math.PI*1.85);cx.stroke();}}
 

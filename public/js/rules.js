@@ -74,5 +74,5 @@ function endUI(){const w=score[0]>score[1]?0:1,hs=P.filter(p=>p.human&&p.team===
   $('againBtn').classList.toggle('hide',cl);$('homeBtn').textContent=ONL.role==='host'?'방으로 돌아가기':cl?'방 나가기':'처음으로';
   $('endOv').classList.remove('hide');touchUI();}
 
-// 학교 색 선수 그림 미리 만들기: 그림이 아직 안 받아졌으면 다 받아진 뒤 main.js 가 다시 부른다
-let tinted='';function pretint(){if(!sprReady()||!TM.length)return;const key=TM.map(t=>t.c+t.d).join();if(tinted===key)return;tinted=key;for(const k in SPR)if(!SPR_ALIAS[k])for(const t of TM)sprTint(k,t.c,t.d);}
+// 학교 색 선수 그림 미리 만들기: 받아진 그림만 만들고, 그림이 더 받아지면 main.js 가 다시 부른다
+let tinted='';function pretint(){if(!TM.length)return;const key=TM.map(t=>t.c+t.d).join()+sprCount();if(tinted===key)return;tinted=key;for(const k in SPR)if(!SPR_ALIAS[k]&&sprOk(k))for(const t of TM)sprTint(k,t.c,t.d);}
