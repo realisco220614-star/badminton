@@ -9,7 +9,7 @@ function humanMove(p){const m=cfg.inp[p.num];let up=0,rt=0;
   else{const c=MB[p.num];if(c&&c.on){rt=c.tx;up=-c.ty*(cfg.flip[p.num]?-1:1)*(p.team?-1:1);}} // 마이크로비트: 앞으로 기울이면 네트 쪽 (위 팀은 화면 아래가 네트)
   const l=Math.hypot(up,rt);return l>1?[up/l,rt/l]:[up,rt];} // [x 방향, z 방향]
 function press(m,what){for(const p of P)if(p.human&&cfg.inp[p.num]===m){p.want.hit=true;if(what!=='hit')p.want[what]=true;}} // what: hit(키보드) · short(짧게 버튼 = 네트 쪽 + 치기) · long(치기 버튼 = 그냥 치기)
-const KEYMAP={BracketLeft:['arrows','hit'],BracketRight:['arrows','hit'],Enter:['arrows','hit'],Space:['wasd','hit'],KeyV:['wasd','hit']}; // 1P: 방향키 + [ (또는 ]·엔터) 치기 · 2P: WASD + 스페이스(또는 V) 치기
+const KEYMAP={BracketLeft:['arrows','long'],Enter:['arrows','long'],BracketRight:['arrows','short'],Quote:['arrows','short'],Space:['wasd','long'],KeyV:['wasd','short'],KeyC:['wasd','short']}; // 화면 버튼과 같게 — 1P: [·엔터 = 치기, ] = 짧게 · 2P: 스페이스 = 치기, V = 짧게
 addEventListener('keydown',e=>{const playing=state==='serve'||state==='rally'||state==='point';if(playing&&(/^Arrow/.test(e.code)||e.code==='Space'))e.preventDefault();
   if(e.repeat)return;keys[e.code]=true;const k=KEYMAP[e.code];if(k)press(k[0],k[1]);if(e.code==='Escape'&&playing)pause('');});
 addEventListener('keyup',e=>{keys[e.code]=false;});

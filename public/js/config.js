@@ -56,3 +56,13 @@ try{const s=JSON.parse(localStorage.getItem('bd1.cfg')||'null');if(s){if(HUMANS[
 const save=()=>{try{localStorage.setItem('bd1.cfg',JSON.stringify(cfg));}catch(_){}};
 // 듀스: 켜면 2점 차가 날 때까지, 최대 점수(21점 경기 → 30점). 끄면 정한 점수에 먼저 닿는 쪽이 이김
 const CAP={11:15,15:21,21:30};
+// 선수 그림 대신 쓰기: 아직 3차 그림체(머리 큰 그림)로 그려지지 않은 동작은 3차 그림의 비슷한 동작으로 보여 준다 (그림체가 섞이지 않게)
+// 새 그림이 오면 여기서 지우면 된다. 이름 → 대신 쓸 그림
+const SPR_ALIAS=(()=>{const A={};for(const v of['F','B']){const o=v==='F'?'idle_F0':'ready_B0';
+  [['lift_'+v+'0'],['lift_'+v+'0'],['lift_'+v+'1'],[o]].forEach(([k],i)=>{A['net_'+v+i]=k;A['netbh_'+v+i]=k.replace('lift_','liftbh_');}); // 헤어핀 = 런지(리프트 앞부분)
+  ['idle_'+v+'0','lift_'+v+'1','lift_'+v+'2','lift_'+v+'4'].forEach((k,i)=>A['srvL_'+v+i]=k);     // 롱 서브 = 언더핸드로 올리기
+  ['idle_'+v+'0','idle_'+v+'0',o,o].forEach((k,i)=>A['srvS_'+v+i]=k);                             // 짧은 서브 = 살짝 밀기
+  [ 'over_'+v+'0', v==='F'?'smash_F0':'ready_B2', v==='F'?'smash_F1':'ready_B1'].forEach((k,i)=>A['emo_'+v+i]=k);} // 기쁨(팔 번쩍)·아쉬움(웅크림)·깜짝(펄쩍)
+  for(let i=0;i<5;i++)A['smash_B'+i]='over_B'+i;                                                   // 뒷모습 스매시 = 오버헤드(점프는 게임이 높이로)
+  ['idle_F0','idle_F0','idle_F0','idle_F0'].forEach((k,i)=>A['ready_F'+i]=k);                      // 앞모습 준비·스플릿·착지·달리기 (앞모습 준비 그림이 올 때까지 서 있는 자세)
+  return A;})();

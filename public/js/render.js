@@ -98,7 +98,7 @@ function drawTrail(){const tr=sh.trail;if(tr.length<2)return;const red=sh.shot==
   for(let i=1;i<tr.length;i++){const a=tr[i-1],b=tr[i],f=i/tr.length;cx.strokeStyle=red?'rgba(255,70,50,'+(f*.7)+')':'rgba(255,255,255,'+(f*.5)+')';cx.lineWidth=Math.max(1,S*.07*f*kz(b[0]));cx.lineCap='round';
     cx.beginPath();cx.moveTo(SX(a[0],a[2]),SY(a[0],a[1]));cx.lineTo(SX(b[0],b[2]),SY(b[0],b[1]));cx.stroke();}}
 // 셔틀콕: 코르크(빨간 머리)가 날아가는 쪽을 향하고, 흰 깃털 치마가 뒤로 퍼진다. 거의 멈추면 머리가 아래로
-function drawShuttle(){if(state==='serve'&&server&&!(server.toss>0)&&sprReady())return; // 서브 기다릴 때는 선수 그림이 셔틀콕을 들고 있다
+function drawShuttle(){
   const k=kz(sh.x),bx=SX(sh.x,sh.z),by=SY(sh.x,sh.y),r=Math.max(3,S*.09*k*(1+sh.y*.025));
   let ang=Math.PI/2;const sp=Math.hypot(sh.vx,sh.vy,sh.vz);
   if(!sh.held&&sp>.2){const q=.03,ex=SX(sh.x+sh.vx*q,sh.z+sh.vz*q)-bx,ey=SY(sh.x+sh.vx*q,sh.y+sh.vy*q)-by;if(Math.hypot(ex,ey)>.01)ang=Math.atan2(ey,ex);}
@@ -222,31 +222,31 @@ function drawTag(p,T,bx,ty,u){
 //   단계 ph: -1 기본 → 0 백스윙 → 1 맞히기 → 2 팔로스루 → 3 기본. 칸이 바뀌는 ph 경계
 const SPR_STEP={over:[-.5,0,.6,1.4,2.2,2.85],smash:[-.6,-.2,.4,.95,1.7,2.7],lift:[-.5,0,.6,1.4,2.2,2.85],drive:[-.5,.3,.85,1.6,2.6],drivebh:[-.5,.3,.85,1.6,2.6],
   net:[-.6,0,.9,1.8,2.7],srvL:[-1.01,-.4,.6,1.4,2.6],srvS:[-1.01,-.4,.6,1.4,2.6]};
-const SPR_SET={over:'over',smash:'smash',drive:'drive',driveB:'drivebh',net:'net',netB:'net',lift:'lift',liftB:'lift',srvL:'srvL',srvS:'srvS'}; // 동작 → 그림 묶음 (netB·liftB 는 뒤집기)
+SPR_STEP.liftbh=SPR_STEP.lift;SPR_STEP.netbh=SPR_STEP.net;
+const SPR_SET={over:'over',smash:'smash',drive:'drive',driveB:'drivebh',net:'net',netB:'netbh',lift:'lift',liftB:'liftbh',srvL:'srvL',srvS:'srvS'}; // 동작 → 그림 묶음 (백핸드는 포핸드를 뒤집어 만든 그림)
 function sprBase(p,back,moving){const v=back?'B':'F';
   if(p.emoT>0)return ['emo_'+v+p.emo,false];
   if(state==='rally'){if(p.split>.11)return ['ready_'+v+'1',false];if(p.split>0)return ['ready_'+v+'2',false];
     if(moving)return ['ready_'+v+'3',p.face<0];return ['ready_'+v+'0',false];}
   if(state==='serve')return ['ready_'+v+'0',false]; // 서브 기다리기: 모두 준비 자세
   return ['idle_'+v+'0',false];}
-function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',set=SPR_SET[fam],steps=SPR_STEP[set],flip=fam==='netB'||fam==='liftB';
+function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',set=SPR_SET[fam],steps=SPR_STEP[set],flip=false;
   if(st&&steps&&ph>=steps[0]&&ph<steps[steps.length-1]){let i=0;while(i<steps.length-2&&ph>=steps[i+1])i++;return [set+'_'+v+i,flip];}
   return sprBase(p,back,moving);}
-function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){const [key,flip]=sprPick(p,st,fam,ph,back,moving),m=SPR[key],im=sprTint(key,T.c,T.d),sc=1.85*S*k/SPR_REF,w=m[0]*sc,h=m[1]*sc,ax=m[2]*sc;
+function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){let [key,flip]=sprPick(p,st,fam,ph,back,moving);key=SPR_ALIAS[key]||key;const m=SPR[key],im=sprTint(key,T.c,T.d),sc=1.85*S*k/SPR_REF,w=m[0]*sc,h=m[1]*sc,ax=m[2]*sc;
   cx.save();if(flip){cx.translate(bx,0);cx.scale(-1,1);cx.translate(-bx,0);}cx.drawImage(im,bx-ax,by-h,w,h);cx.restore();
   if(fam==='smash'&&ph>.6&&ph<1.5){cx.strokeStyle='rgba(255,90,60,'+(.8*(1.5-ph))+')';cx.lineWidth=u*.1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by-1.9*u,u*1.1,Math.PI*1.15,Math.PI*1.85);cx.stroke();}}
 
 // 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
-function hint(p){const m=cfg.inp[p.num],mb=m==='mb',tc=touchOn&&m==='arrows',ar=tc?['짧게','']:m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽] (화면 버튼이면 '짧게' 버튼)
-  if(state==='serve'&&p===server&&tc)return '▼ 서브(허리 아래)! 짧게 = 짧은 서브 · 치기 = 롱 서브';
-  if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';
+function hint(p){const m=cfg.inp[p.num],mb=m==='mb',tc=touchOn&&m==='arrows',H=tc?'치기':m==='wasd'?'스페이스':'[',Sh=tc?'짧게':m==='wasd'?'V':']'; // 치기 / 짧게 (키보드·화면 버튼)
+  if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! '+Sh+' = 짧은 서브 · '+H+' = 롱 서브';
   if(state==='serve'&&p===receiver)return '▼ 받을 준비! 서브가 오면 쳐요';
   if(state==='rally'&&sh.serve&&receiver&&p!==receiver&&p.team===receiver.team)return '✋ 서브는 '+receiver.name+'가 받아요';
   if(state!=='rally'||p!==resp||!sh.live||sh.lastTeam===p.team||!p.plan)return '';
   const k=heightKind(p.plan.y,p.plan.x),deep=Math.abs(p.plan.x)>SMASH_ZONE;
-  if(k==='high')return mb?(deep?'▼ 높은 공: 세게 = 클리어 · 살짝 = 드롭':'▼ 높은 공: 세게 = 스매시 · 살짝 = 드롭'):deep?'▼ 높은 공: 치기 = 클리어 · '+ar[0]+' = 드롭':'▼ 높은 공: 치기 = 스매시 · '+ar[0]+' = 드롭';
-  if(k==='mid')return mb?'▼ 세게 = 드라이브 · 살짝 = 푸시':'▼ 치기 = 드라이브 · '+ar[0]+' = 푸시';
-  return mb?'▼ 낮은 공: 세게 = 리프트 · 살짝 = 헤어핀':'▼ 낮은 공: 치기 = 리프트 · '+ar[0]+' = 헤어핀';}
+  if(k==='high')return mb?(deep?'▼ 높은 공: 세게 = 클리어 · 살짝 = 드롭':'▼ 높은 공: 세게 = 스매시 · 살짝 = 드롭'):deep?'▼ 높은 공: '+H+' = 클리어 · '+Sh+' = 드롭':'▼ 높은 공: '+H+' = 스매시 · '+Sh+' = 드롭';
+  if(k==='mid')return mb?'▼ 세게 = 드라이브 · 살짝 = 푸시':'▼ '+H+' = 드라이브 · '+Sh+' = 푸시';
+  return mb?'▼ 낮은 공: 세게 = 리프트 · 살짝 = 헤어핀':'▼ 낮은 공: '+H+' = 리프트 · '+Sh+' = 헤어핀';}
 // 사람 선수의 추천 자리: 바닥에 반투명 발자국 (복식에서 받을 사람이 아닐 때)
 function footprints(){if(state!=='rally')return;for(const p of P){if(!p.human||p===resp||!partnerOf(p))continue;const g=spotFor(p);if(Math.hypot(g.x-p.x,g.z-p.z)<.5)continue;
   const k=kz(g.x),c=TM[p.team].c;cx.save();cx.globalAlpha=.45+.2*Math.sin(performance.now()/250);cx.fillStyle=c;

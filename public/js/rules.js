@@ -69,4 +69,4 @@ function endMatch(){state='end';const w=score[0]>score[1]?0:1;for(const p of P){
   $('endOv').classList.remove('hide');touchUI();}
 
 // 학교 색 선수 그림 미리 만들기: 그림이 아직 안 받아졌으면 다 받아진 뒤 main.js 가 다시 부른다
-let tinted='';function pretint(){if(!sprReady()||!TM.length)return;const key=TM.map(t=>t.c+t.d).join();if(tinted===key)return;tinted=key;for(const k in SPR)for(const t of TM)sprTint(k,t.c,t.d);}
+let tinted='';function pretint(){if(!sprReady()||!TM.length)return;const key=TM.map(t=>t.c+t.d).join();if(tinted===key)return;tinted=key;for(const k in SPR)if(!SPR_ALIAS[k])for(const t of TM)sprTint(k,t.c,t.d);}

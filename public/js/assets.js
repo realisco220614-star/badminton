@@ -7,12 +7,12 @@ for(const n of['logo','emblem0','emblem1','emblem2','emblem3','gym','wood','mat'
 const imgOk=n=>{const i=IMG[n];return i&&i.complete&&i.naturalWidth>0;};
 const emblemSrc=i=>IMG['emblem'+i].src;
 // 선수 그림(img/p): 번개고 노랑·남색으로 그려져 있어 다른 학교는 상의·머리띠(노랑)·반바지(남색)만 학교 색으로 바꿔 쓴다
-const SPI={};for(const k in SPR){const i=new Image();i.src=(window.ASSET_SRC&&ASSET_SRC['p/'+k])||'img/p/'+k+'.webp'+vq;SPI[k]=i;}
+const SPI={};for(const k in SPR){if(SPR_ALIAS[k])continue;const i=new Image();i.src=(window.ASSET_SRC&&ASSET_SRC['p/'+k])||'img/p/'+k+'.webp'+vq;SPI[k]=i;}
 // 불러온 그림 수 / 전체 (시작 화면에서 다 받을 때까지 기다린다)
 const assetProgress=()=>{const all=[...Object.values(IMG),...Object.values(SPI)];return [all.filter(i=>i.complete).length,all.length];};
 let sprAll=false;const sprReady=()=>sprAll||(sprAll=Object.keys(SPI).every(k=>SPI[k].complete&&SPI[k].naturalWidth>0));
 const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),TINT={};
-function sprTint(k,c,d){const i=SPI[k];if(c.toLowerCase()==='#ffb400'&&d.toLowerCase()==='#1f2a5a')return i;const ck=k+c+d;if(TINT[ck])return TINT[ck];
+function sprTint(k,c,d){k=SPR_ALIAS[k]||k;const i=SPI[k];if(c.toLowerCase()==='#ffb400'&&d.toLowerCase()==='#1f2a5a')return i;const ck=k+c+d;if(TINT[ck])return TINT[ck];
   const cv2=document.createElement('canvas');cv2.width=i.naturalWidth;cv2.height=i.naturalHeight;const g=cv2.getContext('2d');g.drawImage(i,0,0);
   try{const D=g.getImageData(0,0,cv2.width,cv2.height),a=D.data,C=hexRGB(c),E=hexRGB(d);
     for(let j=0;j<a.length;j+=4){if(a[j+3]<8)continue;const r=a[j],gg=a[j+1],b=a[j+2],mx=Math.max(r,gg,b),dl=mx-Math.min(r,gg,b),v=mx/255,s=mx?dl/mx:0;if(s<.2)continue;

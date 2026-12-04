@@ -212,8 +212,13 @@ if gpath:
             im=Image.fromarray(sub,'RGBA').resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
             im.save(os.path.join(OUT,k+'.webp'),'WEBP',quality=78,method=6); man[k]=[im.width,im.height,round(fx*sc,1)]; print(k,im.size,round(sc,2))
 if 'emo_B0' in man: feet('emo_B0','emo_B2'); feet('emo_F0','emo_F2')
-if 'drivebh_F2' in man:  # 백핸드 드라이브 앞모습 3칸: 라켓에 겹쳐 그려진 셔틀콕 지우기
-    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from fix_racket import fix
-    p=os.path.join(OUT,'drivebh_F2.webp'); fix(p,p,(222,146,256,174),206)
+# 백핸드(드라이브·리프트): 3차 포핸드 그림을 좌우로 뒤집어 만든다 (뒷모습은 등번호 "1"만 다시 바로 세움) — 2차 그림을 쓰지 않아 그림체가 한 가지로
+if gpath:
+    for nm in ('drive','lift'):
+        for k in [k for k in list(man) if k.startswith(nm+'_')]:
+            d,i=k[len(nm)+1],k[len(nm)+2:]; a=np.array(Image.open(os.path.join(OUT,k+'.webp')).convert('RGBA'))[:,::-1].copy()
+            if d=='B': a=num_fix(a)
+            nk=f'{nm}bh_{d}{i}'; Image.fromarray(a,'RGBA').save(os.path.join(OUT,nk+'.webp'),'WEBP',quality=78,method=6)
+            w,h,fx=man[k]; man[nk]=[w,h,round(w-fx,1)]; print(nk)
 js='// sprites.js — tools/make_sprites.py 가 만든 선수 그림 위치표: 이름 → [너비, 높이, 발 가운데 x] (사람 키 '+str(REF)+'px 기준)\nconst SPR_REF='+str(REF)+',SPR='+json.dumps(man,separators=(',',':'))+';\n'
 open(os.path.join(ROOT,'js','sprites.js'),'w',encoding='utf-8').write(js)
