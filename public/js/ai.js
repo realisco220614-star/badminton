@@ -35,7 +35,9 @@ function spotFor(p){const q=partnerOf(p),side=p.side,sz=clamp(sh.z,-2,2);
     return front?{x:side*2.1,z:sz*.45}:{x:side*4.7,z:sz*.35};}
   const left=p.z<q.z||p.z===q.z&&p.i<q.i;return {x:side*3.7,z:left?-1.45:1.45};}
 // 이 선수가 지금 갈 곳: 받을 사람이면 받을 자리, 아니면 자리 잡기
-function goalOf(p){if(state!=='rally')return null;if(p===resp&&sh.live&&!p.ai.leave&&sh.lastTeam!==p.team&&p.plan)return {x:p.plan.x-p.side*.15,z:p.plan.z,rcv:true};return spotFor(p);}
+function goalOf(p){if(state!=='rally')return null;if(p===resp&&sh.live&&!p.ai.leave&&sh.lastTeam!==p.team&&p.plan)return {x:p.plan.x-p.side*.15,z:p.plan.z,rcv:true};const g=spotFor(p),r=resp; // 받을 짝꿍이 가는 자리와 겹치면 옆으로 비켜 선다
+  if(r&&r!==p&&r.team===p.team&&r.plan&&sh.lastTeam!==p.team&&Math.hypot(g.x-r.plan.x,g.z-r.plan.z)<1.1){const s=g.z>=r.plan.z?1:-1,cw=cwNow();g.z=clamp(r.plan.z+s*1.3,-cw,cw);if(Math.abs(g.z-r.plan.z)<1.1)g.z=clamp(r.plan.z-s*1.3,-cw,cw);}
+  return g;}
 // 컴퓨터가 칠 때: 높은 공 → 스매시(앞) / 상대가 뒤에 있으면 드롭, 앞에 있으면 클리어 · 중간 → 드라이브·푸시 · 낮은 공 → 헤어핀(상대가 뒤에) / 리프트
 function aiShot(p){const Lv=LV[cfg.lv],opp=P.filter(q=>q.team!==p.team),k=heightKind(sh.y,sh.x),deep=Math.abs(p.x)>SMASH_ZONE,r=Math.random();
   const oppFront=opp.some(q=>Math.abs(q.x)<2.7),oppBack=opp.every(q=>Math.abs(q.x)>3.3);let key,back=false;
@@ -48,3 +50,10 @@ function aiShot(p){const Lv=LV[cfg.lv],opp=P.filter(q=>q.team!==p.team),k=height
 // 컴퓨터가 지금 칠까: 받을 사람이고, 닿고, 계획한 높이까지 내려왔거나 더 기다리면 놓칠 때
 function aiWantHit(p){if(p!==resp||p.ai.miss||p.ai.leave||sh.lastTeam===p.team||!canReach(p))return false;
   return !p.plan||sh.y<=p.plan.y+.12||sh.vy<0&&sh.y<.45||Math.hypot(sh.x-p.x,sh.z-p.z)>p.reach*.85&&sh.vy<0;}
+// 복식 랠리 중(서브 받기 말고)에는 누가 받아도 된다: 0.1초마다 짝꿍이 더 빨리 닿을 수 있으면(0.15초 넘게) 받을 사람을 바꾼다
+// 사람은 받을 사람이 아니어도 닿으면 칠 수 있다 → 둘 다 가면 먼저 닿아 친 사람이 친다
+let respT=0;
+function reResp(dt){if(state!=='rally'||!sh.live||sh.serve||!resp||sh.lastTeam===resp.team||(respT-=dt)>0)return;respT=.1;
+  const q=partnerOf(resp);if(!q)return;const a=planFor(resp),b=planFor(q);
+  if(!b.ok||a.ok&&b.t>a.t-.15||Math.hypot(q.x-resp.x,q.z-resp.z)<.8)return; // 둘이 붙어 있으면 그대로 (서로 부딪히지 않게)
+  Object.assign(q.ai,{leave:!!resp.ai.leave,miss:!q.human&&!!resp.ai.miss,said:false,wait:0});q.plan=b;resp.plan=a;resp=q;} // 센 공을 못 받는지(miss)는 그 공에 한 번 정한 그대로

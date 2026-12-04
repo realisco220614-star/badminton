@@ -33,7 +33,7 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
   if(state==='rally'&&sh.live){
     if(p.human){if(p.act>0&&canReach(p)){const i=p.intent||{},o={fwd:p.fwd||i.fwd,back:p.back||i.back,rt:p.rt||i.rt};
         if(i.short){o.fwd=true;o.back=false;}else if(i.long){o.fwd=false;o.back=false;} // 화면 버튼: 짧게 = 네트 쪽 + 치기, 치기 = 조이스틱 방향과 상관없이 그냥 치기
-        p.act=0;if(sh.lastTeam===p.team&&!sh.crossed){if(sh.hitter!==p)lab(p,'✋ 짝꿍이 쳤어요');} // 방금 내가 친 셔틀콕에 한 번 더 누른 것은 그냥 넘어간다
+        p.act=0;if(sh.lastTeam===p.team&&!sh.crossed){} // 우리 편(나·짝꿍)이 이미 쳤으면 그냥 넘어간다 (먼저 친 사람이 친 것)
         else if(sh.serve&&receiver&&p!==receiver){lab(p,'✋ 리시버만!');point(1-p.team,'서브는 리시버만 받을 수 있어요!');}
         else hit(p,pickShot(p,o),o);}}
     else if(aiWantHit(p))aiShot(p);
@@ -44,7 +44,7 @@ function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math
   for(let i=fx.length-1;i>=0;i--){fx[i].t-=dt;if(fx[i].t<=0)fx.splice(i,1);}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;q.vy-=G*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.vy*dt;if(q.t<=0||q.y<0)parts.splice(i,1);}
   if(state==='serve'){stT-=dt;holdShuttle();if(server.human&&stT<-8&&!server.toss)server.toss=TOSS;} // 오래 안 치면 짧은 서브
-  for(const p of P)updP(p,dt);
+  reResp(dt);for(const p of P)updP(p,dt);
   if(state==='rally'&&sh.live){sh.noHit-=dt;const ev=shTick(dt);
     if(ev==='cross'&&sh.shot==='hairpin')fx.push({k:'spark',x:0,z:sh.z,y:NET+.25,t:.6,T:.6}); // 헤어핀: 네트 위 반짝임
     if(ev==='cord'){say('네트 맞고 넘어가요!',1);sfx(300,.1,'sine',.2);afterHit(sh.hitter,'cord');}
