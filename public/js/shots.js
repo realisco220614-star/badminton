@@ -34,7 +34,7 @@ function hit(p,key,o){o=o||{};const t=p.team,s=SHOT[key];
   if(key==='smash'&&p.ground){p.vy=3.6*p.s.jump;p.ground=false;}
   lab(p,s.n);const T=TM[t];
   fx.push({k:'swing',x:sh.x,z:sh.z,y,t:.3,T:.3,c:key==='smash'?'#ff5a3c':T.c,a0:key==='smash'?-2.4:y<LOW?.6:-1.2});
-  if(key==='smash'){flash=.3;shake=.16*p.s.smash;sfx(150,.2,'sawtooth',.28);burst(sh.x,sh.z,y,'#ff7a5a',10);fx.push({k:'img',n:'fx_impact',x:sh.x,z:sh.z,y,t:.35,T:.35,s:1,grow:.5});}
+  if(key==='smash'){flash=.3;shake=.16*p.s.smash;sfx(150,.2,'sawtooth',.28);burst(sh.x,sh.z,y,'#ff7a5a',10);fx.push({k:'img',n:'fx_impact',x:sh.x,z:sh.z,y,t:.35,T:.35,s:.7,grow:.5});}
   else if(key==='clear'||key==='drive'||key==='lift'||key==='long')fx.push({k:'img',n:'fx_burst',x:sh.x,z:sh.z,y,t:.22,T:.22,s:.55,grow:.6}); // 맞는 순간 팡!
   else sfx(key==='drop'||key==='hairpin'||key==='short'?880:key==='push'||key==='drive'?640:520,.07,'triangle',.25);
   // 복식 자리 잡기: 공격하면 앞뒤, 수비하면 좌우. 상대가 공격하면 우리는 수비 자리

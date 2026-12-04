@@ -158,7 +158,7 @@ const ease=t=>t*t*(3-2*t),PI3=Math.PI*3;
 function frameOf(p,st,base){if(!st)return base;const S=STROKE[st.fam],seq=[S.h||base,S.b,S.c,S.f,base],ph=clamp(st.ph,-1,3),i=Math.min(3,Math.floor(ph+1)),t=ease(ph+1-i),A=seq[i],B=seq[i+1],o={};
   for(const k in A){let d=B[k]-A[k];if(k[0]==='r'||k[0]==='l'&&k!=='lg'){d=(d+PI3)%(2*Math.PI)-Math.PI;}o[k]=A[k]+d*t;}return o;} // 팔·라켓 각도는 가까운 쪽으로 돈다 (오버헤드 팔로스루는 머리 위를 넘어 반대쪽 아래로)
 function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.x,0),back=p.team===0,PI=Math.PI,rs=back?1:-1;
-  const moving=p.ground&&p._an!==undefined&&p._an!==p.anim;p._an=p.anim;
+  const moving=p.ground&&p._an!==undefined&&p._an!==p.anim;p._an=p.anim;if(p._z!==undefined&&Math.abs(p.z-p._z)>.002)p._dz=p.z-p._z;p._z=p.z;
   const base=state==='rally'?BASE.ready:state==='serve'?(p===receiver?BASE.recv:p===server?BASE.idle:BASE.ready):BASE.idle;
   const st=phaseOf(p),F=frameOf(p,st,base),fam=st?st.fam:'',ph=st?st.ph:-1;
   const hop=p.split>0?Math.sin(PI*(1-p.split/.22))*.12:0,by=gy-p.y*S*KH*k-hop*u; // 스플릿 스텝: 상대가 치는 순간 살짝 뛴다
@@ -169,6 +169,7 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
   // 그림자 + 칠 수 있을 때 발밑 고리 (사람 선수만: "지금!")
   cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,gy,u*(.42+F.lg*.12),u*.16,0,0,7);cx.fill();
   if(p.human&&state==='rally'&&sh.lastTeam!==p.team&&!(sh.serve&&receiver&&p!==receiver)&&canReach(p,.15)){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.ellipse(bx,gy,u*.62,u*.24,0,0,7);cx.stroke();}
+  if(sprReady()){drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving);drawTag(p,T,bx,by-2.55*u,u);return;}
   // 다리: 무릎 굽힘·런지(라켓 쪽 발을 네트 쪽으로 크게)·달리기·점프(스매시는 공중에서 다리 바꾸기)
   const run=Math.sin(p.anim),hip=.74-F.cr-F.lg*.1+(hop?.0:0),sh2=hip+.6,hc=sh2+.36,fw=back?.26:-.16,sc=clamp(ph-.5,0,1);
   for(const s of[-1,1]){const rl=s===rs;let lift=!p.ground?(fam==='smash'?(rl?.3-.24*sc:.06+.24*sc):(s<0?.22:.1)):moving?Math.max(0,run*s)*.16:0;
@@ -197,14 +198,34 @@ function drawP(p){const T=TM[p.team],k=kz(p.x),u=S*k*.86,bx=SX(p.x,p.z),gy=SY(p.
   if(up)drawRight();
   if(fam==='smash'&&ph>.6&&ph<1.7){cx.strokeStyle='rgba(255,90,60,'+(.85*(1.7-ph))+')';cx.lineWidth=u*.1;cx.beginPath();cx.arc(X(.1*rs),Y(sh2),u*.9,rs>0?PI*1.2:PI*1.8,rs>0?PI*1.95:PI*1.05,rs<0);cx.stroke();}
   cx.restore();
-  // 이름표
-  const ty=by-(hc+.62+(up?.5:0))*u,lb=p.human?p.name:'🤖';cx.font=Math.round(u*(p.human?.36:.3))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';const wd=cx.measureText(lb).width+u*.3;
+  drawTag(p,T,bx,by-(hc+.62+(up?.5:0))*u,u);}
+// 이름표 + 머리 위 글: 기술 이름(친 직후) 또는 안내
+function drawTag(p,T,bx,ty,u){
+  const lb=p.human?p.name:'🤖';cx.font=Math.round(u*(p.human?.36:.3))+'px Jua';cx.textAlign='center';cx.textBaseline='middle';const wd=cx.measureText(lb).width+u*.3;
   cx.fillStyle=p.human?T.d:'rgba(30,25,70,.5)';cx.beginPath();if(cx.roundRect)cx.roundRect(bx-wd/2,ty-u*.22,wd,u*.44,u*.2);else cx.rect(bx-wd/2,ty-u*.22,wd,u*.44);cx.fill();cx.fillStyle='#fff';cx.fillText(lb,bx,ty);
-  // 머리 위 글: 기술 이름(친 직후) 또는 안내
   let txt='',col='#ffd23f';if(p.labelT>0){txt=p.label;col='#fff';}else if(p.human)txt=hint(p);
   if(txt){const b=p.labelT>0?(.9-p.labelT)*.5*u:Math.abs(Math.sin(performance.now()/160))*.1*u,fs=Math.round(Math.max(12,u*(p.labelT>0?.46:.32)));
     cx.font=fs+'px Jua';const w=cx.measureText(txt).width,tx2=clamp(bx,w/2+6,W-w/2-6);cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#2a2350';
     cx.strokeText(txt,tx2,ty-u*.5-b);cx.fillStyle=col;cx.fillText(txt,tx2,ty-u*.5-b);}}
+// ---------- 선수 그림(스프라이트) ----------
+// 동작 → 그림 묶음과 칸. 앞모습(F, 위 팀)·뒷모습(B, 아래 팀). 없는 그림은 비슷한 그림으로 대신한다
+//   스매시 뒷모습 → 오버헤드 · 헤어핀·서브 → 리프트 앞부분 · 백핸드 → 포핸드를 좌우로 뒤집기
+//   단계 ph: -1 기본 → 0 백스윙 → 1 맞히기 → 2 팔로스루 → 3 기본. 칸이 바뀌는 ph 경계
+const SPR_STEP={over:[-.5,0,.6,1.4,2.2,2.85],smash:[-.6,-.2,.4,.95,1.7,2.7],lift:[-.5,0,.6,1.4,2.2,2.85],drive:[-.5,.3,.85,1.6,2.6],net:[-.5,.5,1.5,2.7]};
+function sprBase(p,back,moving){const v=back?'B':'F';
+  if(state==='rally'){if(back&&p.split>.11)return ['ready_B1',false];if(back&&p.split>0)return ['ready_B2',false];
+    if(moving)return back?['ready_B3',(p._dz||0)<0]:['lift_F0',(p._dz||0)>0];return back?['ready_B0',false]:['lift_F0',false];}
+  if(state==='serve'){if(p===server)return ['lift_'+v+'0',false];if(p===receiver)return back?['ready_B0',false]:['lift_F0',false];}
+  return ['idle_'+v+'0',false];}
+function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',bh=fam.endsWith('B');let set=fam.replace(/B$/,''),steps;
+  if(set==='smash'&&back)set='over';if(set==='srvL')set='lift';
+  if(set==='net'||set==='srvS'){steps=SPR_STEP.net;set='lift';}else steps=SPR_STEP[set];
+  if(st&&steps&&ph>=steps[0]&&ph<steps[steps.length-1]){let i=0;while(i<steps.length-2&&ph>=steps[i+1])i++;return [set+'_'+v+i,bh];}
+  return sprBase(p,back,moving);}
+function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){const [key,flip]=sprPick(p,st,fam,ph,back,moving),m=SPR[key],im=sprTint(key,T.c,T.d),sc=1.85*S*k/SPR_REF,w=m[0]*sc,h=m[1]*sc,ax=m[2]*sc;
+  cx.save();if(flip){cx.translate(bx,0);cx.scale(-1,1);cx.translate(-bx,0);}cx.drawImage(im,bx-ax,by-h,w,h);cx.restore();
+  if(fam==='smash'&&ph>.6&&ph<1.5){cx.strokeStyle='rgba(255,90,60,'+(.8*(1.5-ph))+')';cx.lineWidth=u*.1;cx.lineCap='round';cx.beginPath();cx.arc(bx,by-1.9*u,u*1.1,Math.PI*1.15,Math.PI*1.85);cx.stroke();}}
+
 // 사람 선수 머리 위 안내: 서브 방법, 셔틀콕이 오면 높이에 따라 칠 수 있는 기술
 function hint(p){const m=cfg.inp[p.num],mb=m==='mb',ar=m==='wasd'?(p.team?['S','W']:['W','S']):p.team?['↓','↑']:['↑','↓']; // [네트 쪽, 뒤쪽]
   if(state==='serve'&&p===server)return mb?'▼ 서브(허리 아래)! 살짝 = 짧게 · 세게 = 길게':'▼ 서브(허리 아래)! 치기 = 짧게 · '+ar[1]+'+치기 = 길게';

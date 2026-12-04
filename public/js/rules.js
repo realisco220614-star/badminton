@@ -60,7 +60,9 @@ function startMatch(){makePlayers();score=[0,0];serveTeam=0;lastServer=null;$('s
   $('goal').textContent=cfg.target+'점'+(cfg.deuce?' · 듀스':'');
   for(const t of[0,1]){$('n'+t).innerHTML='<img class="hudem" alt="">';$('n'+t).firstChild.src=emblemSrc(SCH.indexOf(TM[t].s));$('n'+t).append(TM[t].s.n);$('s'+t).style.background=TM[t].c;}
   ['menu','endOv','pauseOv'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.remove('hide');$('pauseBtn').classList.remove('hide');
-  paused=false;fx.length=0;parts.length=0;audio();newServe();touchUI();resize();}
+  paused=false;fx.length=0;parts.length=0;audio();
+  if(sprReady())for(const k in SPR)for(const t of TM)sprTint(k,t.c,t.d); // 학교 색 선수 그림을 미리 만들어 둔다 (경기 중 멈칫 없게)
+  newServe();touchUI();resize();}
 function endMatch(){state='end';const w=score[0]>score[1]?0:1,hs=P.filter(p=>p.human&&p.team===w);
   $('endTitle').textContent=TM[w].s.e+' '+TM[w].s.n+' 우승!';$('endTitle').style.color=TM[w].c;
   $('endSub').textContent=score[0]+' : '+score[1]+(hs.length?' · '+hs.map(p=>p.name).join(', ')+' 최고!':' · 다음엔 이길 수 있어요!');
