@@ -1,11 +1,11 @@
 # make_sprites.py — 선수 동작 시트를 칸별 그림(public/img/p/*.webp)과 위치표(public/js/sprites.js)로 만든다
 # 시트마다 사람 키(그림 픽셀)를 맞춰 모든 칸이 같은 비율이 되게 하고, 발 가운데·바닥을 기준점으로 적는다
-#   사용: python3 tools/make_sprites.py <시트 폴더>
+#   사용: python3 tools/make_sprites.py <시트 폴더> [<시트 폴더2> ...]
 import sys, os, json
 import numpy as np
 from PIL import Image
 from collections import deque
-SRC=sys.argv[1]; ROOT=os.path.join(os.path.dirname(__file__),'..','public'); OUT=os.path.join(ROOT,'img','p'); os.makedirs(OUT,exist_ok=True)
+SRCS=sys.argv[1:]; ROOT=os.path.join(os.path.dirname(__file__),'..','public'); OUT=os.path.join(ROOT,'img','p'); os.makedirs(OUT,exist_ok=True)
 REF=240   # 게임 그림의 사람 키(픽셀)
 # 이름, 파일, 줄 수, 칸 수, 줄별 방향(F 앞모습/B 뒷모습/None 안 씀), 칸별 사용(None 이면 모두), 시트의 사람 키(픽셀, 원본)
 SETS=[
@@ -16,10 +16,19 @@ SETS=[
  ('lift', 'a_clean_high_resolution_comic_anime_style_illustr.png',2,5,['F','B'],None,326),
  ('drive','a_clean_png_style_sprite_sheet_on_transparent_chec.png',2,4,['F','B'],None,330),
  ('ready','a_clean_transparent_png_sprite_sheet_with_four_sid.png',1,4,['B'],None,551),
+ # 2차 추가분: 마젠타 배경 + 왼쪽에 이름표 칸(버림), 해상도가 낮고 노랑이 레몬색이라 귤색으로 맞춘다
+ ('smash','점프스매시_뒷모습_5칸.png',1,5,['B'],None,152,'m'),
+ ('ready','준비자세_스플릿스텝_달리기_앞모습_4칸.png',1,4,['F'],None,152,'m'),
+ ('net','헤어핀_앞모습_4칸.png',1,4,['F'],None,152,'m'),('net','헤어핀_뒷모습_4칸.png',1,4,['B'],None,152,'m'),
+ ('drivebh','백핸드드라이브_앞모습_4칸.png',1,4,['F'],None,152,'m'),('drivebh','백핸드드라이브_뒷모습_4칸.png',1,4,['B'],None,152,'m'),
+ ('srvL','롱서브_앞모습_4칸.png',1,4,['F'],None,152,'m'),('srvL','롱서브_뒷모습_4칸.png',1,4,['B'],None,152,'m'),
+ ('srvS','짧은서브_앞모습_4칸.png',1,4,['F'],None,152,'m'),('srvS','짧은서브_뒷모습_4칸.png',1,4,['B'],None,152,'m'),
+ ('emo','감정표현_앞모습_3칸.png',1,3,['F'],None,182,'m'),('emo','감정표현_뒷모습_3칸.png',1,3,['B'],None,182,'m'),
 ]
 def find(n):
-    for d,_,fs in os.walk(SRC):
-        if n in fs: return os.path.join(d,n)
+    for SRC in SRCS:
+        for d,_,fs in os.walk(SRC):
+            if n in fs: return os.path.join(d,n)
     raise FileNotFoundError(n)
 def alpha_of(im):
     a=np.array(im.convert('RGBA'))
@@ -37,6 +46,28 @@ def alpha_of(im):
         for ny,nx in ((y+1,x),(y-1,x),(y,x+1),(y,x-1)):
             if 0<=ny<h and 0<=nx<w and bg[ny,nx] and not m[ny,nx]: m[ny,nx]=1; q.append((ny,nx))
     a[...,3]=np.where(m,0,255); return a
+def magenta(im):
+    a=np.array(im.convert('RGBA')).astype(float)[4:-4,4:-4]   # 가장자리 테두리 줄 버림
+    r,g,b=a[...,0],a[...,1],a[...,2]; m=np.minimum(r,b)-g
+    al=np.clip(1-(m-45)/(130-45),0,1); al=np.where((r>g)&(b>g),al,1)
+    lim=g+(np.minimum(r,b)-g)*al; a[...,0]=np.where(al<1,np.minimum(r,lim+15),r); a[...,2]=np.where(al<1,np.minimum(b,lim+15),b)
+    a[...,3]=255*al
+    # 레몬 노랑(색상 47~62°) → 귤색 노랑(약 41°): 다른 그림과 같은 노랑으로
+    import colorsys
+    rgb=a[...,:3]/255; mx=rgb.max(axis=2); mn=rgb.min(axis=2); sat=np.where(mx>0,(mx-mn)/np.maximum(mx,1e-6),0)
+    hh=np.zeros_like(mx); d=np.maximum(mx-mn,1e-6)
+    hh=np.where(mx==rgb[...,0],((rgb[...,1]-rgb[...,2])/d)%6,np.where(mx==rgb[...,1],(rgb[...,2]-rgb[...,0])/d+2,(rgb[...,0]-rgb[...,1])/d+4))*60
+    sel=(hh>=44)&(hh<=64)&(sat>.5)&(mx>.35)
+    nh=41/60; c=mx*sat; x=c*(1-abs((nh%2)-1)); r2=c; g2=x; m0=mx-c   # 색상 0~60° 구간: (C, X, 0)
+    a[...,0]=np.where(sel,(r2+m0)*255,a[...,0]); a[...,1]=np.where(sel,(g2+m0)*255,a[...,1]); a[...,2]=np.where(sel,m0*255,a[...,2])
+    # 라켓 줄에 남은 보라·분홍빛(색상 250~335°)은 회색으로
+    pur=(hh>=250)&(hh<=335)&(sat>.08)&(mx>.45)&(a[...,3]>0)
+    gray=mx*235; a[...,0]=np.where(pur,gray,a[...,0]); a[...,1]=np.where(pur,gray,a[...,1]); a[...,2]=np.where(pur,gray*1.02,a[...,2])
+    # 칸 사이 흰 구분선: 가로·세로로 길게 이어진 흰 줄 지우기
+    wh=(a[...,:3].min(axis=2)>215)&(a[...,3]>100)
+    for y in np.where(wh.mean(axis=1)>.5)[0]: a[max(0,y-2):y+3,:,3]=0
+    for x in np.where(wh.mean(axis=0)>.5)[0]: a[:,max(0,x-2):x+3,3]=0
+    return a.clip(0,255).astype(np.uint8)
 def groups(mask1d,n):
     segs=[]; s=None
     for i,c in enumerate(list(mask1d)+[False]):
@@ -46,11 +77,25 @@ def groups(mask1d,n):
         k=min(range(len(segs)-1),key=lambda i:segs[i+1][0]-segs[i][1]); segs[k:k+2]=[[segs[k][0],segs[k+1][1]]]
     return segs
 man={}
-for name,fn,rows,cols,dirs,pick,href in SETS:
-    a=alpha_of(Image.open(find(fn))); al=a[...,3]>40
+for name,fn,rows,cols,dirs,pick,href,*opt in SETS:
+    mg='m' in opt; a=magenta(Image.open(find(fn))) if mg else alpha_of(Image.open(find(fn))); al=a[...,3]>40
+    if mg:  # 왼쪽 이름표 칸(남색·흰색 상자)을 지운다: 맨 왼쪽 덩어리
+        nv=(a[...,2]>50)&(a[...,0]<70)&(a[...,1]<80)&(a[...,3]>200)   # 이름표 상자의 남색
+        col=nv.sum(axis=0)>a.shape[0]*.3; xs=[x for x in range(int(a.shape[1]*.35)) if col[x]]
+        a[:,:(max(xs)+3 if xs else 0),3]=0; al=a[...,3]>40
+    def cells(m,n):
+        # 칸 나누기: 빈 틈으로 나누고, 라켓이 옆 칸에 닿아 틈이 모자라면 같은 간격 근처에서 그림이 가장 얇은 세로줄로 자른다
+        g=groups(m.any(axis=0),n)
+        if len(g)==n and not mg: return g
+        raw=groups(m.any(axis=0),10**9)
+        if len(raw)>=n and mg: return groups(m.any(axis=0),n)
+        x0,x1=raw[0][0],raw[-1][1]; w=(x1-x0)/n; den=m.sum(axis=0); cut=[x0]
+        for k in range(1,n):
+            c=int(x0+k*w); lo,hi=int(c-w*.2),int(c+w*.2); cut.append(lo+int(np.argmin(den[lo:hi])))
+        cut.append(x1); return [[cut[i],cut[i+1]] for i in range(n)]
     for r,(y0,y1) in enumerate(groups(al.any(axis=1),rows)):
         d=dirs[r]
-        for c,(x0,x1) in enumerate(groups(al[y0:y1].any(axis=0),cols)):
+        for c,(x0,x1) in enumerate(cells(al[y0:y1],cols)):
             if pick is not None:
                 if c not in pick: continue
                 d,idx=pick[c]

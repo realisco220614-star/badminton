@@ -90,7 +90,8 @@ function drawTrail(){const tr=sh.trail;if(tr.length<2)return;const red=sh.shot==
   for(let i=1;i<tr.length;i++){const a=tr[i-1],b=tr[i],f=i/tr.length;cx.strokeStyle=red?'rgba(255,70,50,'+(f*.7)+')':'rgba(255,255,255,'+(f*.5)+')';cx.lineWidth=Math.max(1,S*.07*f*kz(b[0]));cx.lineCap='round';
     cx.beginPath();cx.moveTo(SX(a[0],a[2]),SY(a[0],a[1]));cx.lineTo(SX(b[0],b[2]),SY(b[0],b[1]));cx.stroke();}}
 // 셔틀콕: 코르크(빨간 머리)가 날아가는 쪽을 향하고, 흰 깃털 치마가 뒤로 퍼진다. 거의 멈추면 머리가 아래로
-function drawShuttle(){const k=kz(sh.x),bx=SX(sh.x,sh.z),by=SY(sh.x,sh.y),r=Math.max(3,S*.09*k*(1+sh.y*.025));
+function drawShuttle(){if(state==='serve'&&server&&!(server.toss>0)&&sprReady())return; // 서브 기다릴 때는 선수 그림이 셔틀콕을 들고 있다
+  const k=kz(sh.x),bx=SX(sh.x,sh.z),by=SY(sh.x,sh.y),r=Math.max(3,S*.09*k*(1+sh.y*.025));
   let ang=Math.PI/2;const sp=Math.hypot(sh.vx,sh.vy,sh.vz);
   if(!sh.held&&sp>.2){const q=.03,ex=SX(sh.x+sh.vx*q,sh.z+sh.vz*q)-bx,ey=SY(sh.x+sh.vx*q,sh.y+sh.vy*q)-by;if(Math.hypot(ex,ey)>.01)ang=Math.atan2(ey,ex);}
   if(imgOk('shuttle')){const sc=r*4.6/200;cx.save();cx.translate(bx,by);cx.rotate(ang-2.11);cx.drawImage(IMG.shuttle,-75*sc,-100*sc,183*sc,200*sc);cx.restore();return;} // 그림: 코르크가 (38,163), 깃털 끝이 (113,37) 쪽
@@ -209,18 +210,19 @@ function drawTag(p,T,bx,ty,u){
     cx.strokeText(txt,tx2,ty-u*.5-b);cx.fillStyle=col;cx.fillText(txt,tx2,ty-u*.5-b);}}
 // ---------- 선수 그림(스프라이트) ----------
 // 동작 → 그림 묶음과 칸. 앞모습(F, 위 팀)·뒷모습(B, 아래 팀). 없는 그림은 비슷한 그림으로 대신한다
-//   스매시 뒷모습 → 오버헤드 · 헤어핀·서브 → 리프트 앞부분 · 백핸드 → 포핸드를 좌우로 뒤집기
+//   백핸드 리프트·헤어핀은 포핸드를 좌우로 뒤집는다 · 점수가 나면 기쁨/아쉬움, 놓치면 깜짝 (감정 표현)
 //   단계 ph: -1 기본 → 0 백스윙 → 1 맞히기 → 2 팔로스루 → 3 기본. 칸이 바뀌는 ph 경계
-const SPR_STEP={over:[-.5,0,.6,1.4,2.2,2.85],smash:[-.6,-.2,.4,.95,1.7,2.7],lift:[-.5,0,.6,1.4,2.2,2.85],drive:[-.5,.3,.85,1.6,2.6],net:[-.5,.5,1.5,2.7]};
+const SPR_STEP={over:[-.5,0,.6,1.4,2.2,2.85],smash:[-.6,-.2,.4,.95,1.7,2.7],lift:[-.5,0,.6,1.4,2.2,2.85],drive:[-.5,.3,.85,1.6,2.6],drivebh:[-.5,.3,.85,1.6,2.6],
+  net:[-.6,0,.9,1.8,2.7],srvL:[-1.01,-.4,.6,1.4,2.6],srvS:[-1.01,-.4,.6,1.4,2.6]};
+const SPR_SET={over:'over',smash:'smash',drive:'drive',driveB:'drivebh',net:'net',netB:'net',lift:'lift',liftB:'lift',srvL:'srvL',srvS:'srvS'}; // 동작 → 그림 묶음 (netB·liftB 는 뒤집기)
 function sprBase(p,back,moving){const v=back?'B':'F';
-  if(state==='rally'){if(back&&p.split>.11)return ['ready_B1',false];if(back&&p.split>0)return ['ready_B2',false];
-    if(moving)return back?['ready_B3',p.face<0]:['lift_F0',p.face>0];return back?['ready_B0',false]:['lift_F0',false];}
-  if(state==='serve'){if(p===server)return ['lift_'+v+'0',false];if(p===receiver)return back?['ready_B0',false]:['lift_F0',false];}
+  if(p.emoT>0)return ['emo_'+v+p.emo,false];
+  if(state==='rally'){if(p.split>.11)return ['ready_'+v+'1',false];if(p.split>0)return ['ready_'+v+'2',false];
+    if(moving)return ['ready_'+v+'3',p.face<0];return ['ready_'+v+'0',false];}
+  if(state==='serve')return ['ready_'+v+'0',false]; // 서브 기다리기: 모두 준비 자세
   return ['idle_'+v+'0',false];}
-function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',bh=fam.endsWith('B');let set=fam.replace(/B$/,''),steps;
-  if(set==='smash'&&back)set='over';if(set==='srvL')set='lift';
-  if(set==='net'||set==='srvS'){steps=SPR_STEP.net;set='lift';}else steps=SPR_STEP[set];
-  if(st&&steps&&ph>=steps[0]&&ph<steps[steps.length-1]){let i=0;while(i<steps.length-2&&ph>=steps[i+1])i++;return [set+'_'+v+i,bh];}
+function sprPick(p,st,fam,ph,back,moving){const v=back?'B':'F',set=SPR_SET[fam],steps=SPR_STEP[set],flip=fam==='netB'||fam==='liftB';
+  if(st&&steps&&ph>=steps[0]&&ph<steps[steps.length-1]){let i=0;while(i<steps.length-2&&ph>=steps[i+1])i++;return [set+'_'+v+i,flip];}
   return sprBase(p,back,moving);}
 function drawSpr(p,T,st,fam,ph,bx,by,u,k,back,moving){const [key,flip]=sprPick(p,st,fam,ph,back,moving),m=SPR[key],im=sprTint(key,T.c,T.d),sc=1.85*S*k/SPR_REF,w=m[0]*sc,h=m[1]*sc,ax=m[2]*sc;
   cx.save();if(flip){cx.translate(bx,0);cx.scale(-1,1);cx.translate(-bx,0);}cx.drawImage(im,bx-ax,by-h,w,h);cx.restore();

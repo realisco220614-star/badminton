@@ -34,9 +34,9 @@ function updP(p,dt){let mx=0,mz=0;const spd=pSpd(p);p.fwd=p.back=false;p.rt=0;
         else if(sh.serve&&receiver&&p!==receiver){lab(p,'✋ 리시버만!');point(1-p.team,'서브는 리시버만 받을 수 있어요!');}
         else hit(p,pickShot(p,o),o);}}
     else if(aiWantHit(p))aiShot(p);
-    if(p===resp&&!p.human&&p.ai.miss&&sh.y<.5&&sh.vy<0&&!p.ai.said){p.ai.said=true;lab(p,'😵 앗!');}}
+    if(p===resp&&!p.human&&p.ai.miss&&sh.y<.5&&sh.vy<0&&!p.ai.said){p.ai.said=true;lab(p,'😵 앗!');p.emo=2;p.emoT=.8;}}
   if(!p.ground){p.vy-=12*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.ground=true;}}
-  p.act=Math.max(0,p.act-dt);p.split=Math.max(0,p.split-dt);p.poseT-=dt;if(p.poseT<=0)p.pose=null;p.labelT-=dt;}
+  p.act=Math.max(0,p.act-dt);p.split=Math.max(0,p.split-dt);if(p.emoT>0&&p.emoT<1e8)p.emoT-=dt;p.poseT-=dt;if(p.poseT<=0)p.pose=null;p.labelT-=dt;}
 function step(dt){msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
   for(let i=fx.length-1;i>=0;i--){fx[i].t-=dt;if(fx[i].t<=0)fx.splice(i,1);}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;q.vy-=G*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.vy*dt;if(q.t<=0||q.y<0)parts.splice(i,1);}
